@@ -345,8 +345,8 @@ function update(dt){
  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=0.96;p.vy*=0.96;p.life-=dt;if(p.life<=0)particles.splice(i,1);}
  if(floaters.length>60)floaters.splice(0,floaters.length-60);
  if(effects.length>160)effects.splice(0,effects.length-160);
- if(particles.length>900)particles.splice(0,particles.length-900);
- if(bullets.length>420)bullets.splice(0,bullets.length-420);
+ if(particles.length>420)particles.splice(0,particles.length-420);
+ if(bullets.length>260)bullets.splice(0,bullets.length-260);
  if(ebullets.length>320)ebullets.splice(0,ebullets.length-320);
  for(let i=floaters.length-1;i>=0;i--){const f=floaters[i];f.y-=46*dt;f.life-=dt;if(f.life<=0)floaters.splice(i,1);}
  if(banner){banner.t-=dt;if(banner.t<=0)banner=null;} warningT=Math.max(0,warningT-dt);sectorCardT=Math.max(0,sectorCardT-dt);
@@ -382,7 +382,7 @@ function update(dt){
  if(multTimer>0){multTimer-=dt;if(multTimer<=0)multiplier=1;}
  if(state==='playing'){zoneTime+=dt;if(zoneTime>=300)spawnBoss();}
  // spawning
- if(state==='playing'){spawnTimer-=dt;if(spawnTimer<=0){if(enemies.length<72){spawnEnemy();spawnEnemy();if(Math.random()<0.45+sector*0.08)spawnEnemy();if(sector>=3&&Math.random()<0.4)spawnEnemy();}spawnTimer=Math.max(0.16,0.52-sector*0.06);}}
+ if(state==='playing'){spawnTimer-=dt;if(spawnTimer<=0){if(enemies.length<48){spawnEnemy();spawnEnemy();if(Math.random()<0.45+sector*0.08)spawnEnemy();if(sector>=3&&Math.random()<0.4)spawnEnemy();}spawnTimer=Math.max(0.16,0.52-sector*0.06);}}
  // bullets
  for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];if(!b)continue;
   if(b.homing){let best=null,bd=1e9;for(const e of enemies){const d=Math.hypot(e.x-b.x,e.y-b.y);if(d<bd){bd=d;best=e;}}
@@ -1052,7 +1052,7 @@ function draw(){
    const tg=ctx.createLinearGradient(-b.r*9,0,b.r*3,0);
    tg.addColorStop(0,`rgba(${col},0)`);tg.addColorStop(0.7,`rgba(${col},.55)`);tg.addColorStop(1,`rgba(${col},.95)`);
    ctx.fillStyle=tg;ctx.beginPath();ctx.ellipse(-b.r*3,0,b.r*6,b.r*0.8,0,0,TAU);ctx.fill();
-   ctx.fillStyle='#ffffff';ctx.shadowColor=heavy?'#ffb347':'#00e5ff';ctx.shadowBlur=12;
+   ctx.fillStyle='#ffffff';
    ctx.beginPath();ctx.ellipse(b.r*0.6,0,b.r*1.9,b.r*0.5,0,0,TAU);ctx.fill();ctx.shadowBlur=0;
    ctx.restore();}
  ctx.restore();
@@ -1094,8 +1094,7 @@ function draw(){
        const tg=ctx.createRadialGradient(player.x,player.y,tr*0.3,player.x,player.y,tr);
        tg.addColorStop(0,'rgba(0,229,255,0)');tg.addColorStop(0.82,'rgba(0,229,255,.05)');tg.addColorStop(0.97,'rgba(0,229,255,.22)');tg.addColorStop(1,'rgba(0,229,255,0)');
        ctx.fillStyle=tg;ctx.beginPath();ctx.arc(player.x,player.y,tr,0,TAU);ctx.fill();
-       ctx.strokeStyle='rgba(0,229,255,.55)';ctx.lineWidth=2;ctx.shadowColor='#00e5ff';ctx.shadowBlur=14;
-       ctx.setLineDash([14,10]);ctx.lineDashOffset=-performance.now()*0.06;
+       ctx.strokeStyle='rgba(0,229,255,.55)';ctx.lineWidth=2;ctx.shadowColor='#00e5ff';ctx.setLineDash([14,10]);ctx.lineDashOffset=-performance.now()*0.06;
        ctx.beginPath();ctx.arc(player.x,player.y,tr,0,TAU);ctx.stroke();ctx.setLineDash([]);
        // crackling surface arcs
        for(let i=0;i<3;i++){const a1=Math.random()*TAU,a2=a1+0.5+Math.random()*0.8;
@@ -1188,9 +1187,6 @@ function draw(){
  for(const t of [touches.move,touches.aim]){if(!t)continue;
    ctx.strokeStyle='rgba(125,249,255,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(t.ox,t.oy,52,0,TAU);ctx.stroke();
    ctx.fillStyle='rgba(125,249,255,.55)';ctx.beginPath();ctx.arc(t.x,t.y,24,0,TAU);ctx.fill();}
- // animated film grain
- ctx.fillStyle='rgba(255,255,255,.05)';
- for(let i=0;i<26;i++){ctx.fillRect(Math.random()*W,Math.random()*H,1.4,1.4);}
  // HUD
  if(player&&state!=='title'){
   ctx.textAlign='left';ctx.font='bold 16px system-ui';ctx.fillStyle='#dff6ff';
@@ -1290,9 +1286,6 @@ function draw(){
    ctx.fillText('Score '+Math.floor(score)+'   ·   Shards ◆ '+shards,W/2,305);
    ctx.fillStyle='#ffd166';ctx.font='bold 22px system-ui';ctx.fillText('TAP, CLICK, OR PRESS ENTER / A TO RUN IT AGAIN',W/2,380);
  }
- // 90s anime film grain + vignette
- for(let i=0;i<18;i++){ctx.fillStyle=Math.random()<0.5?'rgba(255,255,255,.05)':'rgba(0,0,0,.07)';
-   ctx.fillRect(Math.random()*W,Math.random()*H,1.6,1.6);}
  ctx.drawImage(vigCache,0,0);
  if(sectorCardT>0&&state==='playing'){
    const a2=Math.min(1,sectorCardT);ctx.globalAlpha=a2;
@@ -1333,7 +1326,7 @@ function pollController(){
 let frameError=null;
 function frame(ts){
  requestAnimationFrame(frame); // queue first: one bad frame can never kill the loop
- const dt=Math.min(0.033,(ts-last)/1000||0.016);last=ts;
+ const dt=Math.min(0.025,(ts-last)/1000||0.016);last=ts;
  try{
   pollController();
   if(hitstop>0){hitstop-=dt;draw();return;}
