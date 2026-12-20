@@ -775,12 +775,19 @@ function pollController(){
  if(state==='upgrade'){if(pressed(14))chooseUpgrade(0);if(pressed(12)||pressed(0))chooseUpgrade(1);if(pressed(15))chooseUpgrade(2);}
  prevButtons=gp.buttons.map(b=>b.pressed);
 }
+let frameError=null;
 function frame(ts){
+ requestAnimationFrame(frame); // queue first: one bad frame can never kill the loop
  const dt=Math.min(0.033,(ts-last)/1000||0.016);last=ts;
- pollController();
- if(hitstop>0){hitstop-=dt;draw();requestAnimationFrame(frame);return;}
- if(!paused)update(dt);
- draw();requestAnimationFrame(frame);
+ try{
+  pollController();
+  if(hitstop>0){hitstop-=dt;draw();return;}
+  if(!paused)update(dt);
+  draw();
+  if(frameError){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='rgba(120,0,20,.9)';ctx.fillRect(0,H-34,W,34);
+    ctx.fillStyle='#fff';ctx.font='bold 15px system-ui';ctx.textAlign='center';
+    ctx.fillText('recovered from error: '+frameError,W/2,H-12);}
+ }catch(err){frameError=String(err&&err.message||err);try{ctx.setTransform(1,0,0,1,0,0);}catch(e){}}
 }
 addEventListener('keydown',e=>{
  const k=e.key.toLowerCase();keys[k]=true;
