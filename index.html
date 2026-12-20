@@ -38,7 +38,7 @@ const ZONES=[
 let sector=1, sectorKills=0, sectorGoal=320, nextUpgradeAt=25, zoneTime=0, score=0, shards=0, multiplier=1, multTimer=0, spawnTimer=0, boss=null, choices=[];
 let upgrades={}, autofire=false, floaters=[], effects=[], hitstop=0, banner=null, warningT=0, sectorCardT=0;
 const UPGRADES=[
- {id:'ion',cat:'WEAPON',name:'Ion Cannon',desc:'WEAPON: hits arc ion lightning to +1 nearby enemy. Fry whole squadrons.',apply:()=>player.chain+=1},
+ {id:'ion',cat:'WEAPON',name:'Ion Cannon',desc:'WEAPON: hits EMP-disable enemies (slowed 60%) and arc ion charge to a neighbor. Crowd control.',apply:()=>player.ion=(player.ion||0)+1},
  {id:'railgun',cat:'WEAPON',name:'Railgun',desc:'WEAPON: shots pierce +1 enemy and hit 35% harder. One slug, whole line.',apply:()=>{player.pierce+=1;player.damage*=1.35;}},
  {id:'seeker',cat:'WEAPON',name:'Seeker Missiles',desc:'WEAPON: launch homing missiles every 1.6s that hunt the nearest rogue.',apply:()=>player.seekers=(player.seekers||0)+1},
  {id:'gravity',cat:'WEAPON',name:'Gravity Well',desc:'WEAPON: periodic gravity pulse drags enemies together and crushes them.',apply:()=>player.gravity=(player.gravity||0)+1},
@@ -53,7 +53,7 @@ const UPGRADES=[
  {id:'damage',cat:'WEAPON',name:'HEAVY PULSE',desc:'+85% damage and bigger glowing slugs. Fewer hits to kill, chunkier impacts.',apply:()=>{player.damage*=1.85;player.bulletR+=2;}},
  {id:'explosive',cat:'WEAPON',name:'Nova Rounds',desc:'Every hit detonates, splashing damage to nearby enemies. Crowds melt together.',apply:()=>player.explosive+=1},
  {id:'pierce',cat:'WEAPON',name:'Lance Rounds',desc:'Shots punch straight through enemies and keep flying. Line them up, drop them all.',apply:()=>player.pierce+=1},
- {id:'chain',cat:'WEAPON',name:'Chain Lightning',desc:'Hits arc lightning to a nearby enemy for 80% damage. Watch the purple bolt jump.',apply:()=>player.chain+=1},
+ {id:'chain',cat:'WEAPON',name:'Chain Lightning',desc:'WEAPON: hits arc lightning to +1 nearby enemy for 80% damage per level. Pure damage, purple bolts.',apply:()=>player.chain+=1},
  {id:'drone',cat:'WEAPON',name:'Orbit Drone',desc:'A drone orbits your ship and auto-fires at the nearest enemy. Stack for a squadron.',apply:()=>player.drones+=1},
  {id:'speed',cat:'PASSIVE',name:'Ion Thrusters',desc:'+20% move speed with a light trail. Outrun darts, thread bullet gaps.',apply:()=>player.speed*=1.2},
  {id:'magnet',cat:'PASSIVE',name:'Shard Vacuum',desc:'Shards fly to you from across the corridor. Never chase pickups mid-fight again.',apply:()=>player.magnet+=170},
@@ -411,6 +411,11 @@ function update(dt){
      sfxHit(crit);if(crit){hitstop=Math.max(hitstop,0.035);effects.push({type:'starburst',x:b.x,y:b.y,r:8,grow:260,life:0.22,max:0.22,color:'#ffd166'});}
      if(player.explosive>0){const R=86+player.explosive*30;burst(b.x,b.y,'#ff7847',44,420);burst(b.x,b.y,'#ffd166',22,300);shake=Math.max(shake,6);effects.push({type:'ring',x:b.x,y:b.y,r:14,grow:R/0.2,life:0.34,max:0.34,color:'#ffd166'});effects.push({type:'ring',x:b.x,y:b.y,r:10,grow:R/0.28,life:0.28,max:0.28,color:'#ff7847'});effects.push({type:'flash',x:b.x,y:b.y,r:R*0.55,grow:0,life:0.12,max:0.12,color:'#ffb347'});
        for(let k=enemies.length-1;k>=0;k--){const o=enemies[k];if(o&&o!==e&&Math.hypot(o.x-b.x,o.y-b.y)<R){o.hp-=dmg*0.85;o.flash=0.09;if(o.hp<=0){killEnemy(o);enemies.splice(k,1);}}}}
+     if(player.ion>0){e.slowT=1.6;effects.push({type:'ring',x:e.x,y:e.y,r:6,grow:190,life:0.28,max:0.28,color:'#38e8ff'});
+       let it=null,ibd=170;for(const o of enemies){if(o!==e){const dd=Math.hypot(o.x-e.x,o.y-e.y);if(dd<ibd){ibd=dd;it=o;}}}
+       if(it){it.slowT=1.6;it.hp-=dmg*0.4*player.ion;it.flash=0.09;
+         effects.push({type:'bolt',x:e.x,y:e.y,x2:it.x,y2:it.y,life:0.24,max:0.24,color:'#38e8ff'});
+         if(it.hp<=0){const ix2=enemies.indexOf(it);if(ix2>=0){killEnemy(it);enemies.splice(ix2,1);}}}}
      if(player.chain>0||player.stormNova>0){let tgt=null,bd=190;for(const o of enemies){if(o!==e){const dd=Math.hypot(o.x-e.x,o.y-e.y);if(dd<bd){bd=dd;tgt=o;}}}
        if(tgt){tgt.hp-=dmg*0.8;tgt.flash=0.09;effects.push({type:'bolt',x:e.x,y:e.y,x2:tgt.x,y2:tgt.y,life:0.3,max:0.3,color:'#c792ff'});effects.push({type:'ring',x:tgt.x,y:tgt.y,r:6,grow:190,life:0.25,max:0.25,color:'#c792ff'});
          burst(tgt.x,tgt.y,'#c792ff',10,200);if(tgt.hp<=0){const ix=enemies.indexOf(tgt);if(ix>=0){killEnemy(tgt);enemies.splice(ix,1);}}}}
@@ -428,13 +433,13 @@ function update(dt){
   if(hit)bullets.splice(i,1);
  }
  // enemies
- for(let i=enemies.length-1;i>=0;i--){const e=enemies[i];if(!e)continue;e.t+=dt;e.flash=Math.max(0,(e.flash||0)-dt);
+ for(let i=enemies.length-1;i>=0;i--){const e=enemies[i];if(!e)continue;e.t+=dt;e.slowT=Math.max(0,(e.slowT||0)-dt);const spd=e.slowT>0?0.4:1;e.flash=Math.max(0,(e.flash||0)-dt);
   const a=Math.atan2(player.y-e.y,player.x-e.x);
-  if(e.type==='mine'){e.y+=e.speed*dt;}
-  else if(e.type==='dart'){e.x+=Math.cos(a)*e.speed*dt;e.y+=Math.sin(a)*e.speed*dt;}
-  else if(e.type==='weaver'){e.x+=(Math.cos(a)*e.speed+Math.sin(e.t*4)*95)*dt;e.y+=Math.sin(a)*e.speed*dt;
+  if(e.type==='mine'){e.y+=e.speed*spd*dt;}
+  else if(e.type==='dart'){e.x+=Math.cos(a)*e.speed*spd*dt;e.y+=Math.sin(a)*e.speed*spd*dt;}
+  else if(e.type==='weaver'){e.x+=(Math.cos(a)*e.speed+Math.sin(e.t*4)*95)*spd*dt;e.y+=Math.sin(a)*e.speed*spd*dt;
     e.fire-=dt;if(e.fire<=0&&e.y>0){ebullets.push({x:e.x,y:e.y,vx:Math.cos(a)*255,vy:Math.sin(a)*255,r:5});e.fire=2.4;}}
-  else{e.x+=Math.cos(a)*e.speed*dt;e.y+=Math.sin(a)*e.speed*dt;}
+  else{e.x+=Math.cos(a)*e.speed*spd*dt;e.y+=Math.sin(a)*e.speed*spd*dt;}
   if(Math.hypot(e.x-player.x,e.y-player.y)<e.r+player.r){damagePlayer(e.type==='mine'?22:14);burst(e.x,e.y,e.color,18,220);enemies.splice(i,1);continue;}
   if(e.y>H+50)enemies.splice(i,1);
  }
