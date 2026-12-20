@@ -26,7 +26,7 @@ const touches={move:null,aim:null}; let prevButtons=[];
 let state='title', last=0, shake=0, paused=false;
 let player, bullets=[], ebullets=[], enemies=[], particles=[], pickups=[], stars=[];
 let sector=1, sectorKills=0, sectorGoal=18, score=0, shards=0, multiplier=1, multTimer=0, spawnTimer=0, boss=null, choices=[];
-let upgrades={}, autofire=false, floaters=[], effects=[], hitstop=0, banner=null;
+let upgrades={}, autofire=false, floaters=[], effects=[], hitstop=0, banner=null, warningT=0, sectorCardT=0;
 const UPGRADES=[
  {id:'rapid',name:'Overclocked Cannons',desc:'Cannons cycle 40% faster. More bullets, more shredding, same aim.',apply:()=>player.fireRate*=1.4},
  {id:'split',name:'Split Shot',desc:'Adds +1 projectile to every volley in a widening fan. Stack it and become a wall of fire.',apply:()=>player.projectiles+=1},
@@ -182,11 +182,11 @@ document.getElementById('sfxBtn').addEventListener('click',e=>{e.stopPropagation
 document.getElementById('autoBtn').addEventListener('click',e=>{e.stopPropagation();setAutofire(!autofire);});
 document.getElementById('musicBtn').addEventListener('click',e=>{e.stopPropagation();setMusic(!musicOn);});
 function reset(){
- player={x:W/2,y:H-110,vx:0,vy:0,r:14,hp:100,maxHp:100,speed:285,fireRate:7,fireTimer:0,damage:1,projectiles:1,ricochet:0,magnet:70,shield:0,crit:0.05,bulletR:4,explosive:0,pierce:0,chain:0,drones:0,droneTimer:0,dashCd:0,dashCdMax:1.6,dashTime:0,invuln:0,angle:-Math.PI/2};
+ player={x:W/2,y:H-110,vx:0,vy:0,r:14,hp:100,maxHp:100,speed:285,fireRate:7,fireTimer:0,damage:1,projectiles:1,ricochet:0,magnet:70,shield:0,crit:0.05,bulletR:4,explosive:0,pierce:0,chain:0,drones:0,critMult:3,stormNova:0,droneSplit:0,droneTimer:0,dashCd:0,dashCdMax:1.6,dashTime:0,invuln:0,angle:-Math.PI/2};
  bullets=[];ebullets=[];enemies=[];particles=[];pickups=[];floaters=[];effects=[];hitstop=0;banner=null;boss=null;choices=[];
  sector=1;sectorKills=0;sectorGoal=18;score=0;shards=0;multiplier=1;multTimer=0;spawnTimer=0;upgrades={};
  stars=Array.from({length:130},()=>({x:Math.random()*W,y:Math.random()*H,s:Math.random()*2+0.4,v:40+Math.random()*140}));
- state='playing';
+ state='playing';sectorCardT=2.2;warningT=0;
 }
 function corridorHalf(y){ return 330 + Math.sin(y*0.006+performance.now()*0.00025)*45; }
 function clampPlayer(){
@@ -235,9 +235,13 @@ function offerUpgrades(){
  const pool=[...UPGRADES].sort(()=>Math.random()-0.5);
  choices=pool.slice(0,3);
  // Fusion offer: Split + Ricochet owned -> Pinball Barrage replaces first card
- if(upgrades.split&&upgrades.ricochet&&!upgrades.pinball){
-   choices[0]={id:'pinball',name:'★ FUSION: Pinball Barrage',desc:'FUSION: shots bounce enemy-to-enemy and walls, gaining damage every bounce. Pure chaos.',apply:()=>{player.ricochet+=2;player.damage*=1.25;}};
- }
+ const fusions=[];
+ if(upgrades.split&&upgrades.ricochet&&!upgrades.pinball)fusions.push({id:'pinball',name:'★ FUSION: Pinball Barrage',desc:'FUSION: shots bounce enemy-to-enemy and walls, gaining damage every bounce. Pure chaos.',apply:()=>{player.ricochet+=2;player.damage*=1.25;}});
+ if(upgrades.explosive&&upgrades.chain&&!upgrades.stormnova)fusions.push({id:'stormnova',name:'★ FUSION: Storm Nova',desc:'FUSION: Nova explosions arc lightning onward. Every kill starts a storm.',apply:()=>{player.stormNova=1;player.chain+=1;}});
+ if(upgrades.pierce&&upgrades.rapid&&!upgrades.railstorm)fusions.push({id:'railstorm',name:'★ FUSION: Railstorm',desc:'FUSION: piercing shots fire 30% faster and hit 25% harder. A river of lances.',apply:()=>{player.fireRate*=1.3;player.damage*=1.25;}});
+ if(upgrades.split&&upgrades.drone&&!upgrades.carrier)fusions.push({id:'carrier',name:'★ FUSION: Carrier Wing',desc:'FUSION: +2 orbit drones and drones fire split shots. Your own squadron.',apply:()=>{player.drones+=2;player.droneSplit=1;}});
+ if(upgrades.crit&&upgrades.damage&&!upgrades.executioner)fusions.push({id:'executioner',name:'★ FUSION: Executioner',desc:'FUSION: crits deal 5x and crit chance +10%. Bosses fear you now.',apply:()=>{player.crit+=0.10;player.critMult=5;}});
+ if(fusions.length)choices[0]=fusions[Math.floor(Math.random()*fusions.length)];
 }
 function chooseUpgrade(i){
  const u=choices[i];if(!u)return;
@@ -245,7 +249,7 @@ function chooseUpgrade(i){
  banner={text:u.name.toUpperCase(),t:1.6};burst(player.x,player.y,'#ffd166',46,320);burst(player.x,player.y,'#7df9ff',30,220);shake=Math.max(shake,5);
  if(AC&&musicOn){[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,AC.currentTime+i*0.07,0.35,'triangle',0.09));}
  if(sector>=3){spawnBoss();}
- else{sector++;sectorKills=0;sectorGoal=18+sector*8;state='playing';}
+ else{sector++;sectorKills=0;sectorGoal=18+sector*8;state='playing';sectorCardT=2.2;}
 }
 function fire(){
  const spread=0.09;
@@ -265,7 +269,7 @@ function update(dt){
  if(effects.length>160)effects.splice(0,effects.length-160);
  if(particles.length>900)particles.splice(0,particles.length-900);
  for(let i=floaters.length-1;i>=0;i--){const f=floaters[i];f.y-=46*dt;f.life-=dt;if(f.life<=0)floaters.splice(i,1);}
- if(banner){banner.t-=dt;if(banner.t<=0)banner=null;}
+ if(banner){banner.t-=dt;if(banner.t<=0)banner=null;} warningT=Math.max(0,warningT-dt);sectorCardT=Math.max(0,sectorCardT-dt);
  for(let i=effects.length-1;i>=0;i--){const e=effects[i];e.life-=dt;if(e.r!==undefined)e.r+=e.grow*dt;if(e.life<=0)effects.splice(i,1);}
  if(state!=='playing'&&state!=='boss')return;
  // movement
@@ -292,7 +296,7 @@ function update(dt){
        const dxp=player.x+Math.cos(da)*44,dyp=player.y+Math.sin(da)*44;
        let tgt=null,bd=1e9;for(const e of enemies){const dd=Math.hypot(e.x-dxp,e.y-dyp);if(dd<bd){bd=dd;tgt=e;}}
        const a=tgt?Math.atan2(tgt.y-dyp,tgt.x-dxp):player.angle;
-       effects.push({type:'beam',x:dxp,y:dyp,x2:dxp+Math.cos(a)*46,y2:dyp+Math.sin(a)*46,life:0.09,max:0.09,color:'#39ff9a'});bullets.push({x:dxp,y:dyp,vx:Math.cos(a)*700,vy:Math.sin(a)*700,r:3.4,dmg:player.damage*0.7,bounces:0,pierce:0,life:1,hitSet:new Set()});}}}
+       effects.push({type:'beam',x:dxp,y:dyp,x2:dxp+Math.cos(a)*46,y2:dyp+Math.sin(a)*46,life:0.09,max:0.09,color:'#39ff9a'});for(const off of(player.droneSplit?[-0.14,0,0.14]:[0]))bullets.push({x:dxp,y:dyp,vx:Math.cos(a+off)*700,vy:Math.sin(a+off)*700,r:3.4,dmg:player.damage*0.7,bounces:0,pierce:0,life:1,hitSet:new Set()});}}}
  if(player.dashTime>0)effects.push({type:'ghost',x:player.x,y:player.y,angle:player.angle,life:0.28,max:0.28,color:'#7df9ff'});
  if(upgrades.speed&&Math.random()<0.7)particles.push({x:player.x,y:player.y+10,vx:(Math.random()-0.5)*30,vy:90,life:0.4,max:0.4,color:'#38e8ff',r:2.4});
  if(multTimer>0){multTimer-=dt;if(multTimer<=0)multiplier=1;}
@@ -310,7 +314,7 @@ function update(dt){
   for(let j=enemies.length-1;j>=0;j--){const e=enemies[j];
    if(!b.hitSet.has(e)&&Math.hypot(b.x-e.x,b.y-e.y)<b.r+e.r){
      const crit=Math.random()<player.crit;
-     const dmg=b.dmg*(crit?3:1);
+     const dmg=b.dmg*(crit?(player.critMult||3):1);
      e.hp-=dmg;e.flash=0.09;
      e.x+=b.vx*0.012;e.y+=b.vy*0.012;
      burst(b.x,b.y,crit?'#ffd166':'#7df9ff',crit?16:6,crit?260:170);
@@ -318,7 +322,7 @@ function update(dt){
      sfxHit(crit);if(crit){hitstop=Math.max(hitstop,0.035);effects.push({type:'starburst',x:b.x,y:b.y,r:8,grow:260,life:0.22,max:0.22,color:'#ffd166'});}
      if(player.explosive>0){const R=64+player.explosive*22;burst(b.x,b.y,'#ff7847',26,320);shake=Math.max(shake,4);effects.push({type:'ring',x:b.x,y:b.y,r:10,grow:R/0.28,life:0.28,max:0.28,color:'#ff7847'});effects.push({type:'flash',x:b.x,y:b.y,r:R*0.55,grow:0,life:0.12,max:0.12,color:'#ffb347'});
        for(let k=enemies.length-1;k>=0;k--){const o=enemies[k];if(o!==e&&Math.hypot(o.x-b.x,o.y-b.y)<R){o.hp-=dmg*0.6;o.flash=0.09;if(o.hp<=0){killEnemy(o);enemies.splice(k,1);}}}}
-     if(player.chain>0){let tgt=null,bd=190;for(const o of enemies){if(o!==e){const dd=Math.hypot(o.x-e.x,o.y-e.y);if(dd<bd){bd=dd;tgt=o;}}}
+     if(player.chain>0||player.stormNova>0){let tgt=null,bd=190;for(const o of enemies){if(o!==e){const dd=Math.hypot(o.x-e.x,o.y-e.y);if(dd<bd){bd=dd;tgt=o;}}}
        if(tgt){tgt.hp-=dmg*0.8;tgt.flash=0.09;effects.push({type:'bolt',x:e.x,y:e.y,x2:tgt.x,y2:tgt.y,life:0.22,max:0.22,color:'#c792ff'});effects.push({type:'ring',x:tgt.x,y:tgt.y,r:6,grow:190,life:0.25,max:0.25,color:'#c792ff'});
          burst(tgt.x,tgt.y,'#c792ff',10,200);if(tgt.hp<=0){const ix=enemies.indexOf(tgt);if(ix>=0){killEnemy(tgt);enemies.splice(ix,1);}}}}
      const ix=enemies.indexOf(e);
@@ -328,7 +332,7 @@ function update(dt){
      break;
    }}
   if(!hit&&boss&&Math.hypot(b.x-boss.x,b.y-boss.y)<b.r+boss.r){
-    const crit=Math.random()<player.crit;boss.hp-=b.dmg*(crit?3:1);floaters.push({x:boss.x,y:boss.y-boss.r-8,text:(crit?'CRIT ':'')+Math.round(b.dmg*(crit?3:1)*10),color:crit?'#ffd166':'#dff6ff',life:0.65,big:crit});burst(b.x,b.y,'#ffd166',6,170);hit=true;
+    const crit=Math.random()<player.crit;boss.hp-=b.dmg*(crit?(player.critMult||3):1);floaters.push({x:boss.x,y:boss.y-boss.r-8,text:(crit?'CRIT ':'')+Math.round(b.dmg*(crit?(player.critMult||3):1)*10),color:crit?'#ffd166':'#dff6ff',life:0.65,big:crit});burst(b.x,b.y,'#ffd166',6,170);hit=true;
     if(boss.hp<=0){score+=5000*multiplier;shards+=50;burst(boss.x,boss.y,'#ffffff',90,380);boss=null;enemies=[];state='win';sfxBossDown();}
   }
   if(hit)bullets.splice(i,1);
