@@ -93,31 +93,45 @@ function noiseHit(t,dur,vol,highpass,dest=null){
  src.connect(f);f.connect(g);g.connect(dest||AC._master);src.start(t,Math.random()*0.5);src.stop(t+dur+0.05);
 }
 
-// ---- Procedural SFX ----
+// ---- Procedural SFX: 90s space anime ----
 function sfxReady(){return AC&&sfxOn&&AC.state==='running';}
-function sfxShoot(){if(!sfxReady())return;const now=performance.now();if(now-lastShotSfx<45)return;lastShotSfx=now;
- const t=AC.currentTime,base=720+Math.random()*160+(player?player.projectiles*40:0);
- tone(base,t,0.09,'square',0.028,base*0.35,AC._sfx);}
+function sfxShoot(){if(!sfxReady())return;const now=performance.now();if(now-lastShotSfx<50)return;lastShotSfx=now;
+ const t=AC.currentTime,base=1180+Math.random()*220+(player?player.projectiles*45:0);
+ tone(base,t,0.13,'sawtooth',0.030,base*0.28,AC._sfx);
+ tone(base*1.5,t,0.10,'square',0.016,base*0.42,AC._sfx);}
 let lastHitSfx=0,lastExplodeSfx=0;
-function sfxHit(crit){if(!sfxReady())return;const now=performance.now();if(!crit&&now-lastHitSfx<50)return;lastHitSfx=now;const t=AC.currentTime;
- if(crit){tone(1560,t,0.14,'triangle',0.09,2340,AC._sfx);tone(2340,t+0.03,0.16,'sine',0.06,null,AC._sfx);}
- else tone(340+Math.random()*80,t,0.05,'triangle',0.035,180,AC._sfx);}
-function sfxExplode(big){if(!sfxReady())return;const now=performance.now();if(!big&&now-lastExplodeSfx<70)return;lastExplodeSfx=now;const t=AC.currentTime;
- noiseHit(t,big?0.55:0.28,big?0.30:0.16,300,AC._sfx);
- tone(big?110:150,t,big?0.5:0.3,'sine',big?0.32:0.18,38,AC._sfx);
- if(big)tone(55,t+0.08,0.6,'sine',0.28,30,AC._sfx);}
+function sfxHit(crit){if(!sfxReady())return;const now=performance.now();if(!crit&&now-lastHitSfx<55)return;lastHitSfx=now;const t=AC.currentTime;
+ if(crit){[1568,2093,2637,3136].forEach((f,i)=>tone(f,t+i*0.035,0.18,'triangle',0.075,null,AC._sfx));}
+ else{const f=620+Math.random()*260;tone(f,t,0.07,'square',0.026,f*0.6,AC._sfx);
+   tone(f*2.76,t,0.05,'sine',0.020,null,AC._sfx);}} // metallic clang partial
+function sfxExplode(big){if(!sfxReady())return;const now=performance.now();if(!big&&now-lastExplodeSfx<80)return;lastExplodeSfx=now;const t=AC.currentTime;
+ noiseHit(t,big?0.8:0.38,big?0.34:0.18,180,AC._sfx);
+ tone(big?96:132,t,big?0.75:0.42,'sine',big?0.38:0.22,30,AC._sfx);
+ tone(big?64:88,t+0.05,big?0.7:0.35,'triangle',big?0.26:0.14,26,AC._sfx);
+ for(let i=0;i<(big?7:3);i++)noiseHit(t+0.06+Math.random()*(big?0.5:0.22),0.05,0.05,2600,AC._sfx);} // debris crackle
 function sfxPlayerHit(){if(!sfxReady())return;const t=AC.currentTime;
- tone(160,t,0.25,'sawtooth',0.16,60,AC._sfx);noiseHit(t,0.2,0.14,500,AC._sfx);}
+ tone(196,t,0.32,'sawtooth',0.17,65,AC._sfx);tone(147,t+0.02,0.3,'square',0.10,55,AC._sfx);
+ noiseHit(t,0.24,0.16,420,AC._sfx);
+ tone(880,t+0.05,0.12,'square',0.05,880,AC._sfx);tone(880,t+0.2,0.12,'square',0.05,880,AC._sfx);} // cockpit alarm
 function sfxShield(){if(!sfxReady())return;const t=AC.currentTime;
- tone(880,t,0.3,'sine',0.10,1320,AC._sfx);tone(1320,t+0.05,0.35,'sine',0.07,null,AC._sfx);}
+ [659.25,987.77,1318.5].forEach(f=>tone(f,t,0.45,'sine',0.055,null,AC._sfx));
+ tone(1318.5,t+0.04,0.4,'triangle',0.05,1975.5,AC._sfx);}
 function sfxDash(){if(!sfxReady())return;const t=AC.currentTime;
- noiseHit(t,0.22,0.10,1400,AC._sfx);tone(300,t,0.2,'sine',0.05,900,AC._sfx);}
+ noiseHit(t,0.26,0.11,900,AC._sfx);tone(240,t,0.24,'sine',0.06,1240,AC._sfx);
+ tone(480,t+0.03,0.2,'triangle',0.035,1860,AC._sfx);}
 function sfxPickup(){if(!sfxReady())return;const now=performance.now();
  pickupCombo=(now-pickupComboT<900)?Math.min(pickupCombo+1,12):0;pickupComboT=now;
  const scale=[523.25,587.33,659.25,783.99,880,1046.5,1174.7,1318.5,1568,1760,2093,2349.3,2637];
- tone(scale[pickupCombo],AC.currentTime,0.16,'sine',0.07,null,AC._sfx);}
+ const f=scale[pickupCombo],t=AC.currentTime;
+ tone(f,t,0.22,'triangle',0.075,null,AC._sfx);tone(f*2,t,0.14,'sine',0.035,null,AC._sfx);
+ tone(f*3.01,t,0.07,'sine',0.018,null,AC._sfx);} // bell partials
+function sfxWarning(){if(!sfxReady())return;const t=AC.currentTime;
+ for(let i=0;i<3;i++){tone(740,t+i*0.42,0.3,'square',0.085,740,AC._sfx);
+   tone(554,t+i*0.42+0.21,0.18,'square',0.07,554,AC._sfx);}} // klaxon
 function sfxBossDown(){if(!sfxReady())return;const t=AC.currentTime;
- sfxExplode(true);[392,523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,t+0.25+i*0.11,0.5,'triangle',0.10,null,AC._sfx));}
+ sfxExplode(true);
+ [[392,493.88,587.33],[523.25,659.25,783.99],[659.25,783.99,987.77],[783.99,987.77,1174.7]]
+ .forEach((chord,i)=>chord.forEach(f=>tone(f,t+0.35+i*0.17,0.62,'sawtooth',0.045,null,AC._sfx)));}
 function setSfx(on){sfxOn=on;document.getElementById('sfxBtn').textContent=on?'sfx: on (V)':'sfx: off (V)';}
 
 function supersaw(freq,t,dur,vol){
@@ -209,7 +223,7 @@ function spawnEnemy(){
  if(type==='mine')Object.assign(base,{r:13,hp:2,speed:26,score:100,color:'#ff3860'});
  enemies.push(base);
 }
-function spawnBoss(){warningT=2.6;
+function spawnBoss(){warningT=2.6;sfxWarning();
  boss={x:W/2,y:105,r:58,hp:260,maxHp:260,t:0,fire:0,spawn:3,angle:0};
  state='boss';
 }
@@ -248,7 +262,7 @@ function chooseUpgrade(i){
  const u=choices[i];if(!u)return;
  u.apply();upgrades[u.id]=(upgrades[u.id]||0)+1;choices=[];
  banner={text:u.name.toUpperCase(),t:1.6};burst(player.x,player.y,'#ffd166',46,320);burst(player.x,player.y,'#7df9ff',30,220);shake=Math.max(shake,5);
- if(AC&&musicOn){[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,AC.currentTime+i*0.07,0.35,'triangle',0.09));}
+ if(AC&&musicOn){[523.25,659.25,783.99,1046.5].forEach((f,i)=>{tone(f,AC.currentTime+i*0.08,0.42,'sawtooth',0.05);tone(f*1.5,AC.currentTime+i*0.08,0.42,'triangle',0.04);});}
  if(sector>=5){spawnBoss();}
  else{sector++;sectorKills=0;sectorGoal=24+sector*9;state='playing';sectorCardT=2.2;}
 }
