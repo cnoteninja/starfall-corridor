@@ -976,7 +976,7 @@ function draw(){
  if(!bgCache)renderBg();ctx.drawImage(bgCache,-20,-20);
  {const z=ZONES[Math.min(sector,8)-1];ctx.fillStyle=z.tint;ctx.fillRect(0,0,W,H);
   const tt=performance.now()*0.05;
-  for(let i=0;i<14;i++){const sx=(i*197)%W,sy=(i*131+tt*(0.6+(i%3)*0.35))%(H+140)-70;
+  for(let i=0;i<14;i++){const side=i%2?1:-1;const sx=W/2+side*(corridorHalf(320)+46+((i*67)%120)),sy=(i*131+tt*(0.6+(i%3)*0.35))%(H+140)-70;
     ctx.save();ctx.translate(sx,sy);ctx.rotate(i*1.7+tt*0.002);
     if(sector===1){ // faceted basalt asteroid, furnace rim-light, neon mineral veins
       const pts=[];for(let k=0;k<9;k++){const a=k*TAU/9,r=17+((i*17+k*11)%15);pts.push([Math.cos(a)*r,Math.sin(a)*r*0.86]);}
@@ -1088,7 +1088,7 @@ function draw(){
   ctx.fillStyle='#fff';ctx.font='bold 15px system-ui';ctx.textAlign='center';ctx.fillText(ZONES[(boss.zone||sector)-1].boss,W/2,18);}
  if(player&&(state==='playing'||state==='boss'||state==='upgrade')){
    if(!(player.invuln>0&&Math.floor(performance.now()/70)%2)){
-     drawHeroShip(player.x,player.y,player.angle,1.22);
+     drawHeroShip(player.x,player.y,player.angle,0.8);
      if(player.tesla>0){const tr=150+player.tesla*30;
        ctx.save();ctx.globalCompositeOperation='lighter';
        const tg=ctx.createRadialGradient(player.x,player.y,tr*0.3,player.x,player.y,tr);
@@ -1190,7 +1190,7 @@ function draw(){
    ctx.fillStyle='rgba(125,249,255,.55)';ctx.beginPath();ctx.arc(t.x,t.y,24,0,TAU);ctx.fill();}
  // animated film grain
  ctx.fillStyle='rgba(255,255,255,.05)';
- for(let i=0;i<70;i++){ctx.fillRect(Math.random()*W,Math.random()*H,1.4,1.4);}
+ for(let i=0;i<26;i++){ctx.fillRect(Math.random()*W,Math.random()*H,1.4,1.4);}
  // HUD
  if(player&&state!=='title'){
   ctx.textAlign='left';ctx.font='bold 16px system-ui';ctx.fillStyle='#dff6ff';
@@ -1291,7 +1291,7 @@ function draw(){
    ctx.fillStyle='#ffd166';ctx.font='bold 22px system-ui';ctx.fillText('TAP, CLICK, OR PRESS ENTER / A TO RUN IT AGAIN',W/2,380);
  }
  // 90s anime film grain + vignette
- for(let i=0;i<46;i++){ctx.fillStyle=Math.random()<0.5?'rgba(255,255,255,.05)':'rgba(0,0,0,.07)';
+ for(let i=0;i<18;i++){ctx.fillStyle=Math.random()<0.5?'rgba(255,255,255,.05)':'rgba(0,0,0,.07)';
    ctx.fillRect(Math.random()*W,Math.random()*H,1.6,1.6);}
  ctx.drawImage(vigCache,0,0);
  if(sectorCardT>0&&state==='playing'){
