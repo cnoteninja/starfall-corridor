@@ -458,9 +458,9 @@ function update(dt){
  if(player.tesla>0&&(state==='playing'||state==='boss')){
    if(Math.random()<0.5)effects.push({type:'ring',x:player.x,y:player.y,r:26,grow:260,life:0.55,max:0.55,color:'rgba(0,229,255,.8)'});
    player.teslaTimer-=dt;
-   if(player.teslaTimer<=0){player.teslaTimer=0.45;
-     for(const e of enemies){if(Math.hypot(e.x-player.x,e.y-player.y)<130+player.tesla*22){e.hp-=player.damage*0.55*player.tesla;e.flash=0.1;
-       effects.push({type:'bolt',x:player.x,y:player.y,x2:e.x,y2:e.y,life:0.2,max:0.2,color:'#00e5ff'});}}for(let k=enemies.length-1;k>=0;k--){if(enemies[k]&&enemies[k].hp<=0){killEnemy(enemies[k]);enemies.splice(k,1);}}}}
+   if(player.teslaTimer<=0){player.teslaTimer=0.32;
+     for(const e of enemies){if(Math.hypot(e.x-player.x,e.y-player.y)<150+player.tesla*30){e.hp-=player.damage*0.55*player.tesla;e.flash=0.1;
+       effects.push({type:'bolt',x:player.x,y:player.y,x2:e.x,y2:e.y,life:0.24,max:0.24,color:'#00e5ff'});burst(e.x,e.y,'#aef7ff',8,240);}}for(let k=enemies.length-1;k>=0;k--){if(enemies[k]&&enemies[k].hp<=0){killEnemy(enemies[k]);enemies.splice(k,1);}}}}
  for(let i=ebullets.length-1;i>=0;i--){const b=ebullets[i];if(!b)continue;b.x+=b.vx*dt;b.y+=b.vy*dt;
   if(Math.hypot(b.x-player.x,b.y-player.y)<b.r+player.r){damagePlayer(12);ebullets.splice(i,1);continue;}
   if(b.x<-30||b.x>W+30||b.y<-30||b.y>H+30)ebullets.splice(i,1);}
@@ -951,6 +951,21 @@ function draw(){
  if(player&&(state==='playing'||state==='boss'||state==='upgrade')){
    if(!(player.invuln>0&&Math.floor(performance.now()/70)%2)){
      drawHeroShip(player.x,player.y,player.angle,1.22);
+     if(player.tesla>0){const tr=150+player.tesla*30;
+       ctx.save();ctx.globalCompositeOperation='lighter';
+       const tg=ctx.createRadialGradient(player.x,player.y,tr*0.3,player.x,player.y,tr);
+       tg.addColorStop(0,'rgba(0,229,255,0)');tg.addColorStop(0.82,'rgba(0,229,255,.05)');tg.addColorStop(0.97,'rgba(0,229,255,.22)');tg.addColorStop(1,'rgba(0,229,255,0)');
+       ctx.fillStyle=tg;ctx.beginPath();ctx.arc(player.x,player.y,tr,0,TAU);ctx.fill();
+       ctx.strokeStyle='rgba(0,229,255,.55)';ctx.lineWidth=2;ctx.shadowColor='#00e5ff';ctx.shadowBlur=14;
+       ctx.setLineDash([14,10]);ctx.lineDashOffset=-performance.now()*0.06;
+       ctx.beginPath();ctx.arc(player.x,player.y,tr,0,TAU);ctx.stroke();ctx.setLineDash([]);
+       // crackling surface arcs
+       for(let i=0;i<3;i++){const a1=Math.random()*TAU,a2=a1+0.5+Math.random()*0.8;
+         ctx.strokeStyle='rgba(180,245,255,.8)';ctx.lineWidth=1.8;ctx.beginPath();
+         ctx.moveTo(player.x+Math.cos(a1)*tr,player.y+Math.sin(a1)*tr);
+         const ma=(a1+a2)/2;ctx.lineTo(player.x+Math.cos(ma)*(tr-16-Math.random()*22),player.y+Math.sin(ma)*(tr-16-Math.random()*22));
+         ctx.lineTo(player.x+Math.cos(a2)*tr,player.y+Math.sin(a2)*tr);ctx.stroke();}
+       ctx.restore();ctx.shadowBlur=0;}
      if(player.shield>0){ctx.save();ctx.translate(player.x,player.y);ctx.rotate(performance.now()*0.0015);
      ctx.fillStyle='rgba(56,232,255,.13)';ctx.strokeStyle='rgba(125,249,255,.9)';ctx.lineWidth=2.4;ctx.shadowColor='#38e8ff';ctx.shadowBlur=14;
      ctx.beginPath();for(let i=0;i<6;i++){const a=i*TAU/6;const x=Math.cos(a)*30,y=Math.sin(a)*30;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.closePath();ctx.fill();ctx.stroke();
