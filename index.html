@@ -132,7 +132,9 @@ function supersaw(freq,t,dur,vol){
 }
 function scheduleMusic(){
  if(!AC||!musicOn)return;
- while(nextStepTime<AC.currentTime+0.22){
+ if(nextStepTime<AC.currentTime-0.15)nextStepTime=AC.currentTime+0.06; // tab was hidden: skip ahead, never catch up
+ let guard=0;
+ while(nextStepTime<AC.currentTime+0.22&&guard++<64){
   const t=nextStepTime, bar=Math.floor(step/8)%4, s8=step%8;
   const totalBar=Math.floor(step/8), LOOP_BARS=256; // 256 bars @144bpm = ~7.1 min loop (typical run + ~2 min)
   const barInLoop=totalBar%LOOP_BARS, section=Math.floor(barInLoop/32); // 8 sections x 32 bars
@@ -210,7 +212,7 @@ function spawnBoss(){
  boss={x:W/2,y:105,r:58,hp:260,maxHp:260,t:0,fire:0,spawn:3,angle:0};
  state='boss';
 }
-function burst(x,y,color,n=14,speed=190){
+function burst(x,y,color,n=14,speed=190){if(particles.length>700)particles.splice(0,particles.length-700);
  for(let i=0;i<n;i++){const a=Math.random()*TAU,s=(0.25+Math.random())*speed;
   particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:0.35+Math.random()*0.45,max:0.8,color,r:1+Math.random()*2.5});}
 }
@@ -259,6 +261,9 @@ function fire(){
 function update(dt){
  for(const s of stars){s.y+=s.v*dt;if(s.y>H){s.y=-2;s.x=Math.random()*W;}}
  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=0.96;p.vy*=0.96;p.life-=dt;if(p.life<=0)particles.splice(i,1);}
+ if(floaters.length>60)floaters.splice(0,floaters.length-60);
+ if(effects.length>160)effects.splice(0,effects.length-160);
+ if(particles.length>900)particles.splice(0,particles.length-900);
  for(let i=floaters.length-1;i>=0;i--){const f=floaters[i];f.y-=46*dt;f.life-=dt;if(f.life<=0)floaters.splice(i,1);}
  if(banner){banner.t-=dt;if(banner.t<=0)banner=null;}
  for(let i=effects.length-1;i>=0;i--){const e=effects[i];e.life-=dt;if(e.r!==undefined)e.r+=e.grow*dt;if(e.life<=0)effects.splice(i,1);}
@@ -295,7 +300,7 @@ function update(dt){
  if(state==='playing'){spawnTimer-=dt;if(spawnTimer<=0){spawnEnemy();if(sector>=2&&Math.random()<0.35)spawnEnemy();spawnTimer=Math.max(0.42,1.05-sector*0.16);}}
  // bullets
  for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
-  if(player.pierce>0)particles.push({x:b.x,y:b.y,vx:-b.vx*0.08,vy:-b.vy*0.08,life:0.22,max:0.22,color:'#39ff9a',r:2.6});
+  if(player.pierce>0&&Math.random()<0.45)particles.push({x:b.x,y:b.y,vx:-b.vx*0.08,vy:-b.vy*0.08,life:0.22,max:0.22,color:'#39ff9a',r:2.6});
   else if(b.bounces>0&&Math.random()<0.6)particles.push({x:b.x,y:b.y,vx:(Math.random()-0.5)*60,vy:(Math.random()-0.5)*60,life:0.25,max:0.25,color:'#ffd166',r:1.8});
   const half=corridorHalf(b.y)-8;
   if(Math.abs(b.x-W/2)>half){ if(b.bounces>0){b.vx*=-1;b.bounces--;b.dmg*=1.25;burst(b.x,b.y,'#ffd166',8,190);effects.push({type:'ring',x:b.x,y:b.y,r:4,grow:150,life:0.2,max:0.2,color:'#ffd166'});b.x=W/2+Math.sign(b.x-W/2)*half;} else b.life=0; }
