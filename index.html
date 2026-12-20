@@ -215,7 +215,7 @@ function spawnEnemy(){
  const roll=Math.random();
  let type='drifter';
  if(sector>=2&&roll<0.24)type='dart'; else if(sector>=2&&roll<0.42)type='weaver'; else if(sector>=3&&roll<0.56)type='bulwark'; else if(roll<0.64)type='mine';
- const base={x,y,vx:0,vy:0,type,t:Math.random()*TAU,fire:1+Math.random()*2};
+ const base={x,y,vx:0,vy:0,type,t:Math.random()*TAU,fire:1+Math.random()*2,variant:Math.floor(Math.random()*4),seed:Math.random()};
  if(type==='drifter')Object.assign(base,{r:16,hp:3,speed:62,score:100,color:'#ff5ce1'});
  if(type==='dart')Object.assign(base,{r:11,hp:2,speed:155,score:150,color:'#ffd166'});
  if(type==='weaver')Object.assign(base,{r:15,hp:5,speed:78,score:250,color:'#b388ff'});
@@ -538,8 +538,12 @@ function drawSail(x,y,w,h,side,color){
 function drawEnemyShip(e){
  const a=e.type==='mine'?e.t*1.2:Math.atan2(player.y-e.y,player.x-e.x);
  ctx.save();ctx.translate(e.x,e.y);ctx.rotate(a);ctx.lineJoin='round';
+ const V=e.variant||0;
+ ctx.scale(0.92+V*0.07,1.08-V*0.06); // each craft a different proportion
+ const sailCols=['#e8dcc0','#d9c8a9','#c7d8e8','#e8c0c8'];
+ const sailCol=sailCols[V];
  if(e.type==='drifter'){ // pirate skiff with tattered solar sail
-   drawSail(-4,-2,20,24,-1,'#e8dcc0');
+   drawSail(-4,-2,17+V*3,20+V*4,-1,sailCol);if(V>=2)drawSail(-4,4,14,15,1,sailCol);
    ctx.strokeStyle='#5e3a14';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-4,-16);ctx.lineTo(-4,8);ctx.stroke();
    const hg=ctx.createLinearGradient(0,-8,0,10);hg.addColorStop(0,'#a05a2c');hg.addColorStop(0.55,'#6e3a14');hg.addColorStop(1,'#3d1e08');
    ctx.fillStyle=hg;ink();
@@ -564,8 +568,8 @@ function drawEnemyShip(e){
    ctx.beginPath();ctx.ellipse(1,0,5,2.5,0,0,TAU);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
    drawSkull(-9,0,0.7);
  }else if(e.type==='weaver'){ // twin-mast pirate gunship
-   drawSail(-2,-8,24,22,-1,'#e8dcc0');
-   drawSail(-2,8,24,22,1,'#e8dcc0');
+   drawSail(-2,-8,20+V*3,19+V*3,-1,sailCol);
+   drawSail(-2,8,20+V*3,19+V*3,1,sailCol);
    ctx.strokeStyle='#5e3a14';ctx.lineWidth=3;
    ctx.beginPath();ctx.moveTo(-2,-20);ctx.lineTo(-2,20);ctx.stroke();
    const wg=ctx.createLinearGradient(0,-12,0,12);wg.addColorStop(0,'#b03a6e');wg.addColorStop(0.55,'#6e1440');wg.addColorStop(1,'#33061e');
@@ -581,8 +585,8 @@ function drawEnemyShip(e){
    ctx.fillStyle='#0a0a18';ctx.beginPath();ctx.ellipse(10.4,0,1.7,2.3,0,0,TAU);ctx.fill();ctx.shadowBlur=0;
    drawSkull(-11,0,0.9);
  }else if(e.type==='bulwark'){ // pirate galleon dreadnought
-   drawSail(0,-12,34,30,-1,'#e8dcc0');
-   drawSail(0,12,34,30,1,'#e8dcc0');
+   drawSail(0,-12,28+V*4,25+V*4,-1,sailCol);
+   drawSail(0,12,28+V*4,25+V*4,1,sailCol);if(V===3){drawSail(-16,-10,20,18,-1,sailCol);drawSail(-16,10,20,18,1,sailCol);}
    ctx.strokeStyle='#5e3a14';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-30);ctx.lineTo(0,30);ctx.stroke();
    const bg=ctx.createLinearGradient(0,-16,0,16);bg.addColorStop(0,'#c95a1e');bg.addColorStop(0.55,'#7a2e08');bg.addColorStop(1,'#381303');
    ctx.fillStyle=bg;ink();
@@ -614,6 +618,14 @@ function drawEnemyShip(e){
    ctx.fillStyle=blink?'#ff3860':'#ffd166';ctx.shadowColor='#ff3860';ctx.shadowBlur=14;
    ctx.beginPath();ctx.arc(0,-14.5,3,0,TAU);ctx.fill();ctx.shadowBlur=0;
  }
+ // variant fittings: ram, stripes, extra cannon, banner
+ if(V===1){ctx.fillStyle='#c8ccd8';ctx.strokeStyle='#0a0a18';ctx.lineWidth=2;
+   ctx.beginPath();ctx.moveTo(e.r+16,0);ctx.lineTo(e.r+2,-4);ctx.lineTo(e.r+2,4);ctx.closePath();ctx.fill();ctx.stroke();}
+ if(V===2){ctx.strokeStyle='#ffd166';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-e.r,-e.r*0.55);ctx.lineTo(e.r*0.8,-e.r*0.55);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(-e.r,e.r*0.55);ctx.lineTo(e.r*0.8,e.r*0.55);ctx.stroke();}
+ if(V===3){ctx.fillStyle='#14141f';ctx.strokeStyle='#0a0a18';ctx.lineWidth=1.8;
+   ctx.beginPath();ctx.moveTo(-6,-e.r-8);ctx.lineTo(10,-e.r-5);ctx.lineTo(-6,-e.r-2);ctx.closePath();ctx.fill();ctx.stroke();
+   drawSkull(-1,-e.r-5,0.55);}
  // hand-drawn detail pass
  if(e.type==='drifter'){panelLines([[-14,-7,-14,8],[2,-7.6,2,7.6],[-18,1,18,1]]);rivets(-16,6.4,14,6.4,6);hatch(-8,8,16,4,1);}
  else if(e.type==='dart'){panelLines([[-8,-4.8,-8,4.8],[4,-4.4,4,4.4]]);rivets(-12,3.4,8,3.4,5,'#c99700');}
