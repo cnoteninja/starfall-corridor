@@ -25,13 +25,13 @@ const keys={}, mouse={x:W/2,y:120,down:false};
 const touches={move:null,aim:null}; let prevButtons=[];
 let state='title', last=0, shake=0, paused=false;
 let player, bullets=[], ebullets=[], enemies=[], particles=[], pickups=[], stars=[];
-let sector=1, sectorKills=0, sectorGoal=18, score=0, shards=0, multiplier=1, multTimer=0, spawnTimer=0, boss=null, choices=[];
+let sector=1, sectorKills=0, sectorGoal=30, score=0, shards=0, multiplier=1, multTimer=0, spawnTimer=0, boss=null, choices=[];
 let upgrades={}, autofire=false, floaters=[], effects=[], hitstop=0, banner=null, warningT=0, sectorCardT=0;
 const UPGRADES=[
- {id:'rapid',name:'Overclocked Cannons',desc:'Cannons cycle 40% faster. More bullets, more shredding, same aim.',apply:()=>player.fireRate*=1.4},
+ {id:'rapid',name:'Overclocked Cannons',desc:'Cannons cycle 55% faster. More bullets, more shredding, same aim.',apply:()=>player.fireRate*=1.55},
  {id:'split',name:'Split Shot',desc:'Adds +1 projectile to every volley in a widening fan. Stack it and become a wall of fire.',apply:()=>player.projectiles+=1},
- {id:'ricochet',name:'Ricochet Rounds',desc:'Shots bounce off corridor walls and hit 25% harder after each bounce. Bank shots around cover.',apply:()=>player.ricochet+=1},
- {id:'damage',name:'HEAVY PULSE',desc:'+60% damage and bigger glowing slugs. Fewer hits to kill, chunkier impacts.',apply:()=>{player.damage*=1.6;player.bulletR+=1.6;}},
+ {id:'ricochet',name:'Ricochet Rounds',desc:'Shots bounce off corridor walls and hit 45% harder after each bounce. Bank shots around cover.',apply:()=>player.ricochet+=1},
+ {id:'damage',name:'HEAVY PULSE',desc:'+85% damage and bigger glowing slugs. Fewer hits to kill, chunkier impacts.',apply:()=>{player.damage*=1.85;player.bulletR+=2;}},
  {id:'explosive',name:'Nova Rounds',desc:'Every hit detonates, splashing damage to nearby enemies. Crowds melt together.',apply:()=>player.explosive+=1},
  {id:'pierce',name:'Lance Rounds',desc:'Shots punch straight through enemies and keep flying. Line them up, drop them all.',apply:()=>player.pierce+=1},
  {id:'chain',name:'Chain Lightning',desc:'Hits arc lightning to a nearby enemy for 80% damage. Watch the purple bolt jump.',apply:()=>player.chain+=1},
@@ -40,7 +40,7 @@ const UPGRADES=[
  {id:'magnet',name:'Shard Vacuum',desc:'Shards fly to you from across the corridor. Never chase pickups mid-fight again.',apply:()=>player.magnet+=170},
  {id:'shield',name:'Aegis Shield',desc:'Blocks one hit completely and shockwaves enemy bullets away. Your get-out-of-jail card.',apply:()=>player.shield+=1},
  {id:'dash',name:'Dash Capacitor',desc:'Dash recharges 45% faster. More i-frames, more escapes, more style.',apply:()=>player.dashCdMax*=0.55},
- {id:'crit',name:'Crit Core',desc:'+20% crit chance. Crits deal 3x damage with a gold starburst.',apply:()=>player.crit+=0.20},
+ {id:'crit',name:'Crit Core',desc:'+25% crit chance. Crits deal 3.5x damage with a gold starburst.',apply:()=>{player.crit+=0.25;player.critMult=Math.max(player.critMult||3,3.5);}},
  {id:'heal',name:'Repair Nanites',desc:'Restore 50 hull now and raise max hull by 15. Tankier for the boss.',apply:()=>{player.maxHp+=15;player.hp=Math.min(player.maxHp,player.hp+50);}},
 ];
 
@@ -183,9 +183,9 @@ document.getElementById('sfxBtn').addEventListener('click',e=>{e.stopPropagation
 document.getElementById('autoBtn').addEventListener('click',e=>{e.stopPropagation();setAutofire(!autofire);});
 document.getElementById('musicBtn').addEventListener('click',e=>{e.stopPropagation();setMusic(!musicOn);});
 function reset(){
- player={x:W/2,y:H-110,vx:0,vy:0,r:14,hp:100,maxHp:100,speed:285,fireRate:7,fireTimer:0,damage:1,projectiles:1,ricochet:0,magnet:70,shield:0,crit:0.05,bulletR:4,explosive:0,pierce:0,chain:0,drones:0,critMult:3,stormNova:0,droneSplit:0,droneTimer:0,dashCd:0,dashCdMax:1.6,dashTime:0,invuln:0,angle:-Math.PI/2};
+ player={x:W/2,y:H-110,vx:0,vy:0,r:14,hp:100,maxHp:100,speed:285,fireRate:8,fireTimer:0,damage:1.25,projectiles:1,ricochet:0,magnet:70,shield:0,crit:0.05,bulletR:4,explosive:0,pierce:0,chain:0,drones:0,critMult:3,stormNova:0,droneSplit:0,droneTimer:0,dashCd:0,dashCdMax:1.6,dashTime:0,invuln:0,angle:-Math.PI/2};
  bullets=[];ebullets=[];enemies=[];particles=[];pickups=[];floaters=[];effects=[];hitstop=0;banner=null;boss=null;choices=[];
- sector=1;sectorKills=0;sectorGoal=18;score=0;shards=0;multiplier=1;multTimer=0;spawnTimer=0;upgrades={};
+ sector=1;sectorKills=0;sectorGoal=30;score=0;shards=0;multiplier=1;multTimer=0;spawnTimer=0;upgrades={};
  stars=Array.from({length:130},()=>({x:Math.random()*W,y:Math.random()*H,s:Math.random()*2+0.4,v:40+Math.random()*140}));
  state='playing';sectorCardT=2.2;warningT=0;
 }
@@ -200,7 +200,7 @@ function spawnEnemy(){
  const x=W/2+side*(Math.random()*260), y=-30;
  const roll=Math.random();
  let type='drifter';
- if(sector>=2&&roll<0.22)type='dart'; else if(sector>=2&&roll<0.38)type='weaver'; else if(sector>=3&&roll<0.50)type='bulwark'; else if(roll<0.58)type='mine';
+ if(sector>=2&&roll<0.24)type='dart'; else if(sector>=2&&roll<0.42)type='weaver'; else if(sector>=3&&roll<0.56)type='bulwark'; else if(roll<0.64)type='mine';
  const base={x,y,vx:0,vy:0,type,t:Math.random()*TAU,fire:1+Math.random()*2};
  if(type==='drifter')Object.assign(base,{r:16,hp:3,speed:62,score:100,color:'#ff5ce1'});
  if(type==='dart')Object.assign(base,{r:11,hp:2,speed:155,score:150,color:'#ffd166'});
@@ -237,11 +237,11 @@ function offerUpgrades(){
  choices=pool.slice(0,3);
  // Fusion offer: Split + Ricochet owned -> Pinball Barrage replaces first card
  const fusions=[];
- if(upgrades.split&&upgrades.ricochet&&!upgrades.pinball)fusions.push({id:'pinball',name:'★ FUSION: Pinball Barrage',desc:'FUSION: shots bounce enemy-to-enemy and walls, gaining damage every bounce. Pure chaos.',apply:()=>{player.ricochet+=2;player.damage*=1.25;}});
+ if(upgrades.split&&upgrades.ricochet&&!upgrades.pinball)fusions.push({id:'pinball',name:'★ FUSION: Pinball Barrage',desc:'FUSION: shots bounce enemy-to-enemy and walls, gaining damage every bounce. Pure chaos.',apply:()=>{player.ricochet+=3;player.damage*=1.4;}});
  if(upgrades.explosive&&upgrades.chain&&!upgrades.stormnova)fusions.push({id:'stormnova',name:'★ FUSION: Storm Nova',desc:'FUSION: Nova explosions arc lightning onward. Every kill starts a storm.',apply:()=>{player.stormNova=1;player.chain+=1;}});
- if(upgrades.pierce&&upgrades.rapid&&!upgrades.railstorm)fusions.push({id:'railstorm',name:'★ FUSION: Railstorm',desc:'FUSION: piercing shots fire 30% faster and hit 25% harder. A river of lances.',apply:()=>{player.fireRate*=1.3;player.damage*=1.25;}});
+ if(upgrades.pierce&&upgrades.rapid&&!upgrades.railstorm)fusions.push({id:'railstorm',name:'★ FUSION: Railstorm',desc:'FUSION: piercing shots fire 45% faster and hit 40% harder. A river of lances.',apply:()=>{player.fireRate*=1.45;player.damage*=1.4;}});
  if(upgrades.split&&upgrades.drone&&!upgrades.carrier)fusions.push({id:'carrier',name:'★ FUSION: Carrier Wing',desc:'FUSION: +2 orbit drones and drones fire split shots. Your own squadron.',apply:()=>{player.drones+=2;player.droneSplit=1;}});
- if(upgrades.crit&&upgrades.damage&&!upgrades.executioner)fusions.push({id:'executioner',name:'★ FUSION: Executioner',desc:'FUSION: crits deal 5x and crit chance +10%. Bosses fear you now.',apply:()=>{player.crit+=0.10;player.critMult=5;}});
+ if(upgrades.crit&&upgrades.damage&&!upgrades.executioner)fusions.push({id:'executioner',name:'★ FUSION: Executioner',desc:'FUSION: crits deal 6x and crit chance +15%. Bosses fear you now.',apply:()=>{player.crit+=0.15;player.critMult=6;}});
  if(fusions.length)choices[0]=fusions[Math.floor(Math.random()*fusions.length)];
 }
 function chooseUpgrade(i){
@@ -249,8 +249,8 @@ function chooseUpgrade(i){
  u.apply();upgrades[u.id]=(upgrades[u.id]||0)+1;choices=[];
  banner={text:u.name.toUpperCase(),t:1.6};burst(player.x,player.y,'#ffd166',46,320);burst(player.x,player.y,'#7df9ff',30,220);shake=Math.max(shake,5);
  if(AC&&musicOn){[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,AC.currentTime+i*0.07,0.35,'triangle',0.09));}
- if(sector>=3){spawnBoss();}
- else{sector++;sectorKills=0;sectorGoal=18+sector*8;state='playing';sectorCardT=2.2;}
+ if(sector>=5){spawnBoss();}
+ else{sector++;sectorKills=0;sectorGoal=24+sector*9;state='playing';sectorCardT=2.2;}
 }
 function fire(){
  const spread=0.09;
@@ -294,23 +294,23 @@ function update(dt){
  const firing=autofire||mouse.down||!!touches.aim||(gp&&(Math.abs(gp.axes[2])>0.25||Math.abs(gp.axes[3])>0.25));
  if(firing&&player.fireTimer<=0){fire();player.fireTimer=1/player.fireRate;}
  if(player.drones>0){player.droneTimer-=dt;
-   if(player.droneTimer<=0){player.droneTimer=0.55;
+   if(player.droneTimer<=0){player.droneTimer=0.42;
      for(let d=0;d<player.drones;d++){const da=performance.now()*0.003+d*TAU/player.drones;
        const dxp=player.x+Math.cos(da)*44,dyp=player.y+Math.sin(da)*44;
        let tgt=null,bd=1e9;for(const e of enemies){const dd=Math.hypot(e.x-dxp,e.y-dyp);if(dd<bd){bd=dd;tgt=e;}}
        const a=tgt?Math.atan2(tgt.y-dyp,tgt.x-dxp):player.angle;
-       effects.push({type:'beam',x:dxp,y:dyp,x2:dxp+Math.cos(a)*46,y2:dyp+Math.sin(a)*46,life:0.09,max:0.09,color:'#39ff9a'});for(const off of(player.droneSplit?[-0.14,0,0.14]:[0]))bullets.push({x:dxp,y:dyp,vx:Math.cos(a+off)*700,vy:Math.sin(a+off)*700,r:3.4,dmg:player.damage*0.7,bounces:0,pierce:0,life:1,hitSet:new Set()});}}}
+       effects.push({type:'beam',x:dxp,y:dyp,x2:dxp+Math.cos(a)*46,y2:dyp+Math.sin(a)*46,life:0.09,max:0.09,color:'#39ff9a'});for(const off of(player.droneSplit?[-0.14,0,0.14]:[0]))bullets.push({x:dxp,y:dyp,vx:Math.cos(a+off)*700,vy:Math.sin(a+off)*700,r:3.4,dmg:player.damage*0.95,bounces:0,pierce:0,life:1,hitSet:new Set()});}}}
  if(player.dashTime>0)effects.push({type:'ghost',x:player.x,y:player.y,angle:player.angle,life:0.28,max:0.28,color:'#7df9ff'});
  if(upgrades.speed&&Math.random()<0.7)particles.push({x:player.x,y:player.y+10,vx:(Math.random()-0.5)*30,vy:90,life:0.4,max:0.4,color:'#38e8ff',r:2.4});
  if(multTimer>0){multTimer-=dt;if(multTimer<=0)multiplier=1;}
  // spawning
- if(state==='playing'){spawnTimer-=dt;if(spawnTimer<=0){if(enemies.length<42){spawnEnemy();if(sector>=2&&Math.random()<0.35)spawnEnemy();}spawnTimer=Math.max(0.42,1.05-sector*0.16);}}
+ if(state==='playing'){spawnTimer-=dt;if(spawnTimer<=0){if(enemies.length<55){spawnEnemy();if(Math.random()<0.30+sector*0.09)spawnEnemy();if(sector>=3&&Math.random()<0.30)spawnEnemy();}spawnTimer=Math.max(0.30,0.92-sector*0.11);}}
  // bullets
  for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
   if(player.pierce>0&&Math.random()<0.45)particles.push({x:b.x,y:b.y,vx:-b.vx*0.08,vy:-b.vy*0.08,life:0.22,max:0.22,color:'#39ff9a',r:2.6});
   else if(b.bounces>0&&Math.random()<0.6)particles.push({x:b.x,y:b.y,vx:(Math.random()-0.5)*60,vy:(Math.random()-0.5)*60,life:0.25,max:0.25,color:'#ffd166',r:1.8});
   const half=corridorHalf(b.y)-8;
-  if(Math.abs(b.x-W/2)>half){ if(b.bounces>0){b.vx*=-1;b.bounces--;b.dmg*=1.25;burst(b.x,b.y,'#ffd166',8,190);effects.push({type:'ring',x:b.x,y:b.y,r:4,grow:150,life:0.2,max:0.2,color:'#ffd166'});b.x=W/2+Math.sign(b.x-W/2)*half;} else b.life=0; }
+  if(Math.abs(b.x-W/2)>half){ if(b.bounces>0){b.vx*=-1;b.bounces--;b.dmg*=1.45;burst(b.x,b.y,'#ffd166',8,190);effects.push({type:'ring',x:b.x,y:b.y,r:4,grow:150,life:0.2,max:0.2,color:'#ffd166'});b.x=W/2+Math.sign(b.x-W/2)*half;} else b.life=0; }
   if(b.y<-20||b.y>H+20)b.life=0;
   if(b.life<=0){bullets.splice(i,1);continue;}
   let hit=false;
@@ -323,8 +323,8 @@ function update(dt){
      burst(b.x,b.y,crit?'#ffd166':'#7df9ff',crit?16:6,crit?260:170);
      floaters.push({x:e.x,y:e.y-e.r-6,text:(crit?'CRIT ':'')+Math.round(dmg*10),color:crit?'#ffd166':'#dff6ff',life:0.65,big:crit});
      sfxHit(crit);if(crit){hitstop=Math.max(hitstop,0.035);effects.push({type:'starburst',x:b.x,y:b.y,r:8,grow:260,life:0.22,max:0.22,color:'#ffd166'});}
-     if(player.explosive>0){const R=64+player.explosive*22;burst(b.x,b.y,'#ff7847',26,320);shake=Math.max(shake,4);effects.push({type:'ring',x:b.x,y:b.y,r:10,grow:R/0.28,life:0.28,max:0.28,color:'#ff7847'});effects.push({type:'flash',x:b.x,y:b.y,r:R*0.55,grow:0,life:0.12,max:0.12,color:'#ffb347'});
-       for(let k=enemies.length-1;k>=0;k--){const o=enemies[k];if(o!==e&&Math.hypot(o.x-b.x,o.y-b.y)<R){o.hp-=dmg*0.6;o.flash=0.09;if(o.hp<=0){killEnemy(o);enemies.splice(k,1);}}}}
+     if(player.explosive>0){const R=86+player.explosive*30;burst(b.x,b.y,'#ff7847',26,320);shake=Math.max(shake,4);effects.push({type:'ring',x:b.x,y:b.y,r:10,grow:R/0.28,life:0.28,max:0.28,color:'#ff7847'});effects.push({type:'flash',x:b.x,y:b.y,r:R*0.55,grow:0,life:0.12,max:0.12,color:'#ffb347'});
+       for(let k=enemies.length-1;k>=0;k--){const o=enemies[k];if(o!==e&&Math.hypot(o.x-b.x,o.y-b.y)<R){o.hp-=dmg*0.85;o.flash=0.09;if(o.hp<=0){killEnemy(o);enemies.splice(k,1);}}}}
      if(player.chain>0||player.stormNova>0){let tgt=null,bd=190;for(const o of enemies){if(o!==e){const dd=Math.hypot(o.x-e.x,o.y-e.y);if(dd<bd){bd=dd;tgt=o;}}}
        if(tgt){tgt.hp-=dmg*0.8;tgt.flash=0.09;effects.push({type:'bolt',x:e.x,y:e.y,x2:tgt.x,y2:tgt.y,life:0.22,max:0.22,color:'#c792ff'});effects.push({type:'ring',x:tgt.x,y:tgt.y,r:6,grow:190,life:0.25,max:0.25,color:'#c792ff'});
          burst(tgt.x,tgt.y,'#c792ff',10,200);if(tgt.hp<=0){const ix=enemies.indexOf(tgt);if(ix>=0){killEnemy(tgt);enemies.splice(ix,1);}}}}
@@ -702,7 +702,7 @@ function draw(){
    const tg=ctx.createLinearGradient(0,170,0,224);tg.addColorStop(0,'#ffffff');tg.addColorStop(0.55,'#ffd166');tg.addColorStop(1,'#ff7847');
    ctx.fillStyle=tg;ctx.fillText('STARFALL CORRIDOR',W/2,214);ctx.shadowBlur=0;
    ctx.fillStyle='#7df9ff';ctx.font='bold 21px system-ui';ctx.fillText('ス タ ー フ ォ ー ル 回 廊',W/2,248);
-   ctx.fillStyle='#ff5ce1';ctx.font='bold 20px system-ui';ctx.fillText('3 sectors · upgrade choices · Gatekeeper boss',W/2,280);
+   ctx.fillStyle='#ff5ce1';ctx.font='bold 20px system-ui';ctx.fillText('5 sectors · upgrade choices · Gatekeeper boss',W/2,280);
    ctx.fillStyle='#dff6ff';ctx.font='18px system-ui';
    ctx.fillText('PC: WASD + mouse · Controller: twin sticks, A dash, Y autofire · Phone: two thumbs',W/2,330);
    ctx.fillText('Chain kills to raise your multiplier. Getting hit resets it.',W/2,360);
@@ -745,7 +745,7 @@ function draw(){
    ctx.fillStyle='#ffd166';ctx.font='italic 900 54px system-ui';ctx.textAlign='center';
    ctx.strokeStyle='#0a0a18';ctx.lineWidth=7;ctx.strokeText('SECTOR '+sector,W/2,H/2+6);ctx.fillText('SECTOR '+sector,W/2,H/2+6);
    ctx.fillStyle='#7df9ff';ctx.font='bold 20px system-ui';
-   ctx.fillText(['','第 一 区 域 — OUTER DRIFT','第 二 区 域 — THE GAUNTLET','第 三 区 域 — GATE APPROACH'][sector]||'',W/2,H/2+44);
+   ctx.fillText(['','第 一 区 域 — OUTER DRIFT','第 二 区 域 — THE GAUNTLET','第 三 区 域 — GATE APPROACH','第 四 区 域 — DREADNOUGHT LANE','第 五 区 域 — THE GATEKEEPER DOOR'][sector]||'',W/2,H/2+44);
    ctx.globalAlpha=1;}
  if(warningT>0){
    const blink=Math.floor(performance.now()/220)%2;
