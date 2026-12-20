@@ -770,34 +770,130 @@ function drawEnemyShip(e){
  if(e.flash>0)poly(e.x,e.y,e.r+3,12,e.t*4,'#ffffff');
 }
 function drawBossShip(){
- ctx.save();ctx.translate(boss.x,boss.y);
- ctx.shadowColor='#ff7847';ctx.shadowBlur=26;
- // main hull
- ctx.fillStyle='#4a0e2e';ink();ctx.lineWidth=3.4;
- for(const side of[-1,1])for(let i=0;i<3;i++){ctx.beginPath();
-   ctx.moveTo(side*(52+i*14),-30+i*22);ctx.lineTo(side*(86+i*10),-44+i*26);ctx.lineTo(side*(66+i*12),-8+i*20);ctx.closePath();ctx.fill();ctx.stroke();}
- ctx.beginPath();ctx.moveTo(0,64);ctx.lineTo(38,26);ctx.lineTo(74,34);ctx.lineTo(88,-16);ctx.lineTo(48,-44);ctx.lineTo(-48,-44);ctx.lineTo(-88,-16);ctx.lineTo(-74,34);ctx.lineTo(-38,26);ctx.closePath();ctx.fill();ctx.stroke();
- // armor plates
- const bossG=ctx.createLinearGradient(0,-44,0,64);bossG.addColorStop(0,'#d81b60');bossG.addColorStop(0.55,'#8e1042');bossG.addColorStop(1,'#3d0a24');ctx.fillStyle=bossG;ctx.beginPath();ctx.moveTo(0,46);ctx.lineTo(28,18);ctx.lineTo(52,22);ctx.lineTo(60,-14);ctx.lineTo(34,-32);ctx.lineTo(-34,-32);ctx.lineTo(-60,-14);ctx.lineTo(-52,22);ctx.lineTo(-28,18);ctx.closePath();ctx.fill();ctx.stroke();
- // side cannons
- ctx.fillStyle='#c99700';for(const side of [-1,1]){ctx.fillRect(side*66-6,8,12,34);ctx.strokeRect(side*66-6,8,12,34);
-   ctx.fillStyle='#ff3860';ctx.beginPath();ctx.arc(side*66,44,5,0,TAU);ctx.fill();ctx.fillStyle='#c8ccd8';}
- // rotating core ring
- ctx.save();ctx.rotate(boss.angle);ctx.strokeStyle='#ffd166';ctx.lineWidth=5;
- ctx.beginPath();ctx.arc(0,0,30,0,TAU);ctx.stroke();
- for(let i=0;i<6;i++){const a=i*TAU/6;ctx.fillStyle='#ff7847';ctx.beginPath();ctx.arc(Math.cos(a)*30,Math.sin(a)*30,6,0,TAU);ctx.fill();ctx.stroke();}
- ctx.restore();
- // eye core
- const pulse=15+Math.sin(performance.now()*0.008)*3;
- ctx.fillStyle='#ff3860';ctx.beginPath();ctx.arc(0,0,pulse,0,TAU);ctx.fill();ctx.stroke();
- ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,6,0,TAU);ctx.fill();
- ctx.fillStyle='#0a0a18';ctx.beginPath();ctx.arc(0,2,3,0,TAU);ctx.fill();
- // antennae
- ctx.strokeStyle='#c8ccd8';ctx.lineWidth=3;
- for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(side*40,-40);ctx.lineTo(side*58,-72);ctx.stroke();
-   ctx.fillStyle=Math.floor(performance.now()/300)%2?'#ff3860':'#ffd166';
-   ctx.beginPath();ctx.arc(side*58,-74,4.5,0,TAU);ctx.fill();}
+ ctx.save();ctx.translate(boss.x,boss.y);ctx.lineJoin='round';ctx.lineCap='round';
+ const INK='#0c0616', hpFrac=Math.max(0,boss.hp/boss.maxHp);
+ const plate=(x0,y0,x1,y1)=>{const g=ctx.createLinearGradient(x0,y0,x1,y1);
+   g.addColorStop(0,'#7d6a58');g.addColorStop(0.45,'#4a3d33');g.addColorStop(1,'#1d1620');return g;};
+ // engine wash behind
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ const ew=ctx.createRadialGradient(0,-52,6,0,-52,110);
+ ew.addColorStop(0,'rgba(255,120,60,.4)');ew.addColorStop(1,'rgba(0,0,0,0)');
+ ctx.fillStyle=ew;ctx.beginPath();ctx.arc(0,-52,110,0,TAU);ctx.fill();ctx.restore();
+ // ---- spiked side wings / claw arms ----
+ for(const side of[-1,1])for(let i=0;i<3;i++){
+   ctx.fillStyle=plate(side*50,-40,side*110,30);ctx.strokeStyle=INK;ctx.lineWidth=3;
+   ctx.shadowColor='rgba(255,90,40,.35)';ctx.shadowBlur=14;
+   ctx.beginPath();ctx.moveTo(side*(48+i*10),-34+i*24);ctx.lineTo(side*(104+i*12),-52+i*30);
+   ctx.lineTo(side*(88+i*10),-16+i*24);ctx.lineTo(side*(58+i*8),-8+i*20);ctx.closePath();ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+   // claw tip
+   ctx.fillStyle='#d8dee9';ctx.beginPath();ctx.moveTo(side*(104+i*12),-52+i*30);
+   ctx.lineTo(side*(118+i*12),-46+i*30);ctx.lineTo(side*(96+i*10),-30+i*26);ctx.closePath();ctx.fill();ctx.stroke();
+   panelLines([[side*(58+i*10),-30+i*24,side*(92+i*11),-42+i*28]]);
+   rivets(side*(60+i*10),-22+i*24,side*(88+i*10),-32+i*27,5,'rgba(240,220,190,.5)');}
+ // ---- main hull: asteroid-rock dreadnought ----
+ ctx.fillStyle=plate(-70,-50,70,70);ctx.strokeStyle=INK;ctx.lineWidth=3.6;
+ ctx.shadowColor='rgba(255,90,40,.4)';ctx.shadowBlur=22;
+ ctx.beginPath();ctx.moveTo(0,72);ctx.lineTo(34,34);ctx.lineTo(72,40);ctx.lineTo(92,-12);
+ ctx.lineTo(58,-48);ctx.lineTo(18,-58);ctx.lineTo(-26,-54);ctx.lineTo(-62,-42);ctx.lineTo(-90,-8);
+ ctx.lineTo(-70,38);ctx.lineTo(-32,32);ctx.closePath();ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+ // rock facets
+ ctx.save();ctx.clip();
+ for(let f=0;f<14;f++){const fx=((f*47)%150)-75,fy=((f*61)%110)-52;
+   ctx.fillStyle=f%2?'rgba(255,225,190,.10)':'rgba(0,0,0,.32)';
+   ctx.beginPath();ctx.moveTo(fx,fy);ctx.lineTo(fx+26,fy+7);ctx.lineTo(fx+9,fy+24);ctx.closePath();ctx.fill();}
+ // craters
+ for(const [cx,cy,cr] of [[-46,-24,11],[52,16,9],[-58,22,7],[38,-36,6]]){
+   const cg=ctx.createRadialGradient(cx-2,cy-2,1,cx,cy,cr);
+   cg.addColorStop(0,'rgba(0,0,0,.7)');cg.addColorStop(0.8,'rgba(0,0,0,.3)');cg.addColorStop(1,'rgba(255,220,180,.25)');
+   ctx.fillStyle=cg;ctx.beginPath();ctx.arc(cx,cy,cr,0,TAU);ctx.fill();}
+ // lava cracks, brighter as it dies
+ const lava=0.45+(1-hpFrac)*0.55;
+ ctx.strokeStyle=`rgba(255,${90+Math.floor((1-hpFrac)*60)},30,${lava})`;ctx.lineWidth=2.2;
+ ctx.shadowColor='#ff6a1e';ctx.shadowBlur=12*lava;
+ for(const pts of [[[-70,-30],[-44,-14],[-52,8],[-30,26]],[[66,-34],[44,-16],[56,6],[34,30]],[[-16,-54],[-6,-34],[-18,-16]],[[20,58],[8,38],[18,20]]]){
+   ctx.beginPath();pts.forEach((pt,i)=>i?ctx.lineTo(pt[0],pt[1]):ctx.moveTo(pt[0],pt[1]));ctx.stroke();}
  ctx.shadowBlur=0;ctx.restore();
+ // ---- armor plates bolted over rock ----
+ for(const [px,py,pw,ph,rot] of [[-66,-40,44,30,-0.16],[30,-46,42,28,0.12],[-74,8,36,30,0.1],[44,6,38,30,-0.08]]){
+   ctx.save();ctx.translate(px+pw/2,py+ph/2);ctx.rotate(rot);
+   const ag=ctx.createLinearGradient(0,-ph/2,0,ph/2);
+   ag.addColorStop(0,'#5a6478');ag.addColorStop(0.5,'#333c50');ag.addColorStop(1,'#161c2c');
+   ctx.fillStyle=ag;ctx.strokeStyle=INK;ctx.lineWidth=2.6;
+   ctx.beginPath();ctx.roundRect(-pw/2,-ph/2,pw,ph,5);ctx.fill();ctx.stroke();
+   ctx.fillStyle='#c8d2e4';
+   for(const [bx,by] of [[-pw/2+6,-ph/2+6],[pw/2-6,-ph/2+6],[-pw/2+6,ph/2-6],[pw/2-6,ph/2-6]]){
+     ctx.beginPath();ctx.arc(bx,by,2.6,0,TAU);ctx.fill();ctx.stroke();}
+   panelLines([[-pw/2+4,0,pw/2-4,0]],'rgba(200,215,240,.35)');
+   ctx.restore();}
+ // hazard stripes + hull number
+ ctx.save();ctx.translate(-38,52);ctx.rotate(-0.06);
+ ctx.fillStyle='#e8b400';ctx.fillRect(-26,-5,52,10);
+ ctx.fillStyle='#141824';for(let i=0;i<6;i++){ctx.beginPath();ctx.moveTo(-26+i*10,5);ctx.lineTo(-20+i*10,-5);ctx.lineTo(-15+i*10,-5);ctx.lineTo(-21+i*10,5);ctx.closePath();ctx.fill();}
+ ctx.restore();
+ ctx.fillStyle='rgba(240,244,255,.9)';ctx.font='900 17px system-ui';ctx.textAlign='center';
+ ctx.fillText('K-01',44,-52);
+ // ---- side cannon turrets tracking the player ----
+ for(const side of[-1,1]){
+   const tx=side*70,ty=26;
+   const ta=Math.atan2(player.y-(boss.y+ty),player.x-(boss.x+tx));
+   ctx.save();ctx.translate(tx,ty);
+   ctx.fillStyle='#39415a';ctx.strokeStyle=INK;ctx.lineWidth=2.6;
+   ctx.beginPath();ctx.arc(0,0,15,0,TAU);ctx.fill();ctx.stroke();
+   ctx.rotate(ta);
+   const bg3=ctx.createLinearGradient(0,-6,0,6);bg3.addColorStop(0,'#8a94ac');bg3.addColorStop(1,'#2a3044');
+   ctx.fillStyle=bg3;ctx.fillRect(6,-5.4,34,10.8);ctx.strokeRect(6,-5.4,34,10.8);
+   ctx.fillStyle='#c99700';ctx.fillRect(30,-6.6,8,13.2);ctx.strokeRect(30,-6.6,8,13.2);
+   ctx.fillStyle='#ff3860';ctx.shadowColor='#ff3860';ctx.shadowBlur=14;
+   ctx.beginPath();ctx.arc(40,0,4.4,0,TAU);ctx.fill();ctx.shadowBlur=0;
+   ctx.restore();
+   ctx.fillStyle='#d8dee9';for(let i=0;i<6;i++){const a=i*TAU/6;
+     ctx.beginPath();ctx.arc(tx+Math.cos(a)*11,ty+Math.sin(a)*11,1.8,0,TAU);ctx.fill();}}
+ // ---- crown spikes ----
+ for(let i=-2;i<=2;i++){ctx.fillStyle=plate(i*20,-90,i*20,-50);ctx.strokeStyle=INK;ctx.lineWidth=2.6;
+   ctx.beginPath();ctx.moveTo(i*22-9,-50);ctx.lineTo(i*26,-88-Math.abs(2-Math.abs(i))*8);ctx.lineTo(i*22+9,-50);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.fillStyle='#e8ecf4';ctx.beginPath();ctx.moveTo(i*26,-88-Math.abs(2-Math.abs(i))*8);
+   ctx.lineTo(i*24.4,-72);ctx.lineTo(i*27.6,-72);ctx.closePath();ctx.fill();}
+ // ---- rotating core ring: segmented, runed ----
+ ctx.save();ctx.rotate(boss.angle);
+ for(let i=0;i<8;i++){const a0=i*TAU/8;
+   ctx.strokeStyle=i%2?'#c99700':'#ffd166';ctx.lineWidth=6;ctx.shadowColor='#ffb347';ctx.shadowBlur=12;
+   ctx.beginPath();ctx.arc(0,2,36,a0+0.06,a0+TAU/8-0.06);ctx.stroke();}
+ ctx.shadowBlur=0;
+ for(let i=0;i<8;i++){const a=i*TAU/8+TAU/16;
+   ctx.fillStyle='#ff7847';ctx.strokeStyle=INK;ctx.lineWidth=2;
+   ctx.beginPath();ctx.arc(Math.cos(a)*36,2+Math.sin(a)*36,6.4,0,TAU);ctx.fill();ctx.stroke();
+   ctx.fillStyle='#fff2d8';ctx.beginPath();ctx.arc(Math.cos(a)*36-1.6,2+Math.sin(a)*36-1.6,2,0,TAU);ctx.fill();}
+ ctx.restore();
+ // ---- THE EYE: mean, tracking you ----
+ const look=Math.atan2(player.y-boss.y,player.x-boss.x);
+ const pulse=17+Math.sin(performance.now()*0.008)*2.6+(1-hpFrac)*4;
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ const eg2=ctx.createRadialGradient(0,2,2,0,2,58);
+ eg2.addColorStop(0,`rgba(255,60,90,${0.5+(1-hpFrac)*0.3})`);eg2.addColorStop(1,'rgba(255,0,60,0)');
+ ctx.fillStyle=eg2;ctx.beginPath();ctx.arc(0,2,58,0,TAU);ctx.fill();ctx.restore();
+ const iris=ctx.createRadialGradient(-4,-2,2,0,2,pulse);
+ iris.addColorStop(0,'#ffd6de');iris.addColorStop(0.35,'#ff3860');iris.addColorStop(0.8,'#8e0e30');iris.addColorStop(1,'#2c0412');
+ ctx.fillStyle=iris;ctx.strokeStyle=INK;ctx.lineWidth=3;
+ ctx.beginPath();ctx.arc(0,2,pulse,0,TAU);ctx.fill();ctx.stroke();
+ // slit pupil that follows the player
+ ctx.save();ctx.translate(Math.cos(look)*5,2+Math.sin(look)*5);ctx.rotate(look+Math.PI/2);
+ ctx.fillStyle='#0a0208';ctx.beginPath();ctx.ellipse(0,0,pulse*0.30,pulse*0.78,0,0,TAU);ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.95)';ctx.beginPath();ctx.arc(-pulse*0.16,-pulse*0.34,2.6,0,TAU);ctx.fill();
+ ctx.restore();
+ // angry brow plates
+ for(const side of[-1,1]){ctx.fillStyle=plate(side*30,-34,side*6,-16);ctx.strokeStyle=INK;ctx.lineWidth=2.6;
+   ctx.beginPath();ctx.moveTo(side*34,-26);ctx.lineTo(side*8,-15);ctx.lineTo(side*12,-26);ctx.lineTo(side*30,-34);ctx.closePath();ctx.fill();ctx.stroke();}
+ // antennae with beacons
+ ctx.strokeStyle='#c8ccd8';ctx.lineWidth=3;
+ for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(side*52,-44);ctx.lineTo(side*72,-80);ctx.stroke();
+   ctx.fillStyle=Math.floor(performance.now()/300)%2?'#ff3860':'#ffd166';
+   ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=12;
+   ctx.beginPath();ctx.arc(side*72,-82,4.6,0,TAU);ctx.fill();ctx.shadowBlur=0;}
+ // damage smoke when hurt
+ if(hpFrac<0.55&&Math.random()<0.6)particles.push({x:boss.x+(Math.random()-0.5)*90,y:boss.y-30,
+   vx:(Math.random()-0.5)*30,vy:-70-Math.random()*50,life:1.1,max:1.1,
+   color:Math.random()<0.4?'#ff7847':'rgba(120,120,140,.8)',r:5+Math.random()*5});
+ ctx.restore();
 }
 
 let bgCache=null,vigCache=null;
