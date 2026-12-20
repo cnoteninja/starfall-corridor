@@ -293,6 +293,7 @@ function killEnemy(e){
  else if(Math.random()<0.55)pickups.push({x:e.x,y:e.y,vx:(Math.random()-0.5)*60,vy:40,r:5});
  if(state==='playing'){sectorKills++; if(sectorKills%100===0){for(let k=0;k<2;k++){spawnEnemy();const mb=enemies[enemies.length-1];mb.type='bulwark';mb.r=30;mb.hp=60+sector*30;mb.speed=30;mb.score=1000;mb.color='#ffd166';mb.reactor=true;}banner={text:'MINI-BOSS SQUADRON',t:1.6};} if(sectorKills>=sectorGoal){spawnBoss();} else if(sectorKills>=nextUpgradeAt){nextUpgradeAt+=25;offerUpgrades();}}
 }
+function nameOf(id){const u=UPGRADES.find(x=>x.id===id);return u?u.name:id;}
 function offerUpgrades(){
  state='upgrade';ebullets=[];
  const ownedW=UPGRADES.filter(u=>u.cat==='WEAPON'&&upgrades[u.id]).length;
@@ -1066,9 +1067,53 @@ function draw(){
  }
  if(state==='upgrade'){
    ctx.fillStyle='rgba(2,0,12,.72)';ctx.fillRect(0,0,W,H);ctx.textAlign='center';
-   ctx.fillStyle='#7df9ff';ctx.font='900 36px system-ui';ctx.fillText('CHOOSE AN UPGRADE',W/2,140);
-   ctx.fillStyle='#bfefff';ctx.font='16px system-ui';ctx.fillText('Tap a card · keys 1-3 · controller D-pad ◀ ▲ ▶',W/2,172);
-   choices.forEach((u,i)=>{const x=110+i*270,y=220;
+   ctx.fillStyle='#7df9ff';ctx.font='900 36px system-ui';ctx.fillText('CHOOSE AN UPGRADE',W/2,64);
+   ctx.fillStyle='#bfefff';ctx.font='16px system-ui';ctx.fillText('Tap a card · keys 1-3 · controller D-pad ◀ ▲ ▶',W/2,92);
+
+   // ---- LOADOUT: what's on your ship right now ----
+   {const lx=110,ly=108,lw=740;
+    ctx.fillStyle='rgba(6,3,22,.88)';ctx.strokeStyle='rgba(125,249,255,.4)';ctx.lineWidth=1.6;
+    ctx.beginPath();ctx.roundRect(lx,ly,lw,168,12);ctx.fill();ctx.stroke();
+    ctx.textAlign='left';ctx.fillStyle='#7df9ff';ctx.font='900 15px system-ui';
+    ctx.fillText('YOUR SHIP',lx+18,ly+26);
+    ctx.fillStyle='#8fb8d8';ctx.font='bold 12px system-ui';
+    ctx.fillText('HULL '+Math.ceil(player.hp)+'/'+player.maxHp+(player.shield?'   AEGIS x'+player.shield:'')+'   DMG '+player.damage.toFixed(2)+'   FIRE '+player.fireRate.toFixed(1)+'/s   CRIT '+Math.round(player.crit*100)+'%',lx+118,ly+26);
+    const rows=[['WEAPONS','WEAPON','#38e8ff'],['PASSIVES','PASSIVE','#39ff9a']];
+    rows.forEach(([label,cat,col],ri)=>{
+      const ry=ly+44+ri*58;
+      ctx.fillStyle=col;ctx.font='900 12px system-ui';ctx.fillText(label,lx+18,ry+14);
+      const owned=UPGRADES.filter(u=>u.cat===cat&&upgrades[u.id]);
+      for(let slot=0;slot<4;slot++){
+        const sx=lx+104+slot*156,sy=ry-6,u=owned[slot];
+        ctx.fillStyle=u?'rgba(255,255,255,.07)':'rgba(255,255,255,.02)';
+        ctx.strokeStyle=u?col:'rgba(255,255,255,.16)';ctx.lineWidth=u?2:1.2;
+        if(u&&upgrades[u.id]>=3){ctx.shadowColor='#ffd166';ctx.shadowBlur=10;ctx.strokeStyle='#ffd166';}
+        ctx.beginPath();ctx.roundRect(sx,sy,146,50,9);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+        if(u){ctx.save();ctx.translate(sx+24,sy+25);ctx.scale(0.52,0.52);ctx.translate(-24,-25);
+          drawUpgradeIcon(u.id,sx+24,sy+25);ctx.restore();
+          ctx.fillStyle='#fff';ctx.font='bold 12.5px system-ui';ctx.textAlign='left';
+          const nm=u.name.length>15?u.name.slice(0,14)+'…':u.name;
+          ctx.fillText(nm,sx+46,sy+21);
+          for(let pip=0;pip<3;pip++){ctx.fillStyle=pip<upgrades[u.id]?(upgrades[u.id]>=3?'#ffd166':col):'rgba(255,255,255,.18)';
+            ctx.beginPath();ctx.arc(sx+50+pip*15,sy+36,4.4,0,TAU);ctx.fill();}
+          if(upgrades[u.id]>=3){ctx.fillStyle='#ffd166';ctx.font='900 10px system-ui';ctx.fillText('MAX',sx+100,sy+40);}
+        }else{ctx.fillStyle='rgba(180,205,230,.4)';ctx.font='bold 12px system-ui';ctx.textAlign='center';
+          ctx.fillText('— EMPTY SLOT —',sx+73,sy+30);ctx.textAlign='left';}
+      }});
+    // evolution progress hints
+    const pairs=[['ion','reactor','Ion Storm'],['railgun','targeting','Godslug'],['seeker','split','Missile Swarm'],
+      ['gravity','magnet','Singularity'],['tesla','shield','Aegis Field'],['torpedo','explosive','Supernova'],
+      ['drone','reactor','Hive Carrier'],['split','ricochet','Pinball Barrage'],['explosive','chain','Storm Nova'],
+      ['pierce','rapid','Railstorm'],['split','drone','Carrier Wing'],['crit','damage','Executioner']];
+    const hints=pairs.filter(([a,b])=>(upgrades[a]||upgrades[b])&&!(upgrades[a]>=3&&upgrades[b]>=3))
+      .map(([a,b,n])=>n+': '+nameOf(a)+' LV'+(upgrades[a]||0)+' + '+nameOf(b)+' LV'+(upgrades[b]||0)+' (need LV3+LV3, then a Reactor)');
+    const ready=pairs.filter(([a,b])=>upgrades[a]>=3&&upgrades[b]>=3).map(([, ,n])=>n);
+    ctx.font='bold 12px system-ui';ctx.textAlign='left';
+    if(ready.length){ctx.fillStyle='#ffd166';ctx.fillText('★ EVOLUTION READY: '+ready.join(', ')+' — grab a Fusion Reactor from a mini-boss!',lx+18,ly+158);}
+    else if(hints.length){ctx.fillStyle='#c9a7ff';ctx.fillText('◇ '+hints[0],lx+18,ly+158);}
+    else{ctx.fillStyle='#8fb8d8';ctx.fillText('◇ Max two paired powers to LV3, then evolve them with a Fusion Reactor.',lx+18,ly+158);}
+    ctx.textAlign='center';}
+   choices.forEach((u,i)=>{const x=110+i*270,y=292;
      ctx.fillStyle=u.cat==='EVOLUTION'?'rgba(80,55,0,.94)':u.cat==='PASSIVE'?'rgba(14,46,34,.92)':'rgba(10,25,55,.92)';
      ctx.strokeStyle=u.cat==='EVOLUTION'?'#ffd166':u.cat==='PASSIVE'?'#39ff9a':'#38e8ff';ctx.lineWidth=3;
      ctx.beginPath();ctx.roundRect(x,y,230,230,16);ctx.fill();ctx.stroke();
@@ -1165,7 +1210,7 @@ cv.addEventListener('pointermove',e=>{const p=canvasPos(e);mouse.x=p.x;mouse.y=p
 cv.addEventListener('pointerdown',e=>{e.preventDefault();const p=canvasPos(e);mouse.x=p.x;mouse.y=p.y;
  initAudio();if(AC&&AC.state==='suspended')AC.resume();
  if(state==='title'||state==='dead'||state==='win'){reset();return;}
- if(state==='upgrade'){for(let i=0;i<3;i++){const x=110+i*270;if(p.x>x&&p.x<x+230&&p.y>220&&p.y<450)chooseUpgrade(i);}return;}
+ if(state==='upgrade'){for(let i=0;i<3;i++){const x=110+i*270;if(p.x>x&&p.x<x+230&&p.y>292&&p.y<522)chooseUpgrade(i);}return;}
  if(e.pointerType==='touch'){
    if(p.x>W-120&&p.y<120&&player&&player.dashCd<=0){player.dashTime=0.16;sfxDash();player.dashCd=player.dashCdMax;burst(player.x,player.y,'#7df9ff',10,150);return;}
    const side=p.x<W/2?'move':'aim';
