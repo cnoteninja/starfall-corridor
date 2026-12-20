@@ -243,7 +243,19 @@ function damagePlayer(amount){
  if(player.hp<=0){state='dead';burst(player.x,player.y,'#ffffff',70,340);}
 }
 function killEnemy(e){
- sfxExplode(e.type==='bulwark');burst(e.x,e.y,e.color,e.type==='bulwark'?44:22,280);burst(e.x,e.y,'#ffffff',8,180);shake=Math.max(shake,e.type==='bulwark'?7:2.4);if(e.type==='bulwark')hitstop=Math.max(hitstop,0.05);
+ const big=e.type==='bulwark';
+  sfxExplode(big);
+  // layered kill: white flash, fireball, shockwave ring, debris, sparks
+  effects.push({type:'flash',x:e.x,y:e.y,r:big?70:44,life:0.14,max:0.14});
+  burst(e.x,e.y,'#fff3b0',big?26:14,big?340:260);
+  burst(e.x,e.y,'#ff7847',big?34:18,big?300:230);
+  burst(e.x,e.y,e.color,big?44:24,big?380:300);
+  burst(e.x,e.y,'#ffffff',10,200);
+  effects.push({type:'ring',x:e.x,y:e.y,r:big?26:16,grow:big?720:520,life:0.34,max:0.34,color:'#ffd166'});
+  effects.push({type:'ring',x:e.x,y:e.y,r:8,grow:big?480:340,life:0.42,max:0.42,color:'#ff7847'});
+  for(let k=0;k<(big?10:5);k++)effects.push({type:'debris',x:e.x,y:e.y,vx:(Math.random()-0.5)*520,vy:(Math.random()-0.5)*520,rot:Math.random()*TAU,vr:(Math.random()-0.5)*16,life:0.55+Math.random()*0.3,max:0.85,color:e.color});
+  shake=Math.max(shake,big?10:4.2);
+  hitstop=Math.max(hitstop,big?0.075:0.028);
  score+=Math.round(e.score*multiplier); shards+=e.type==='bulwark'?8:1;
  multiplier=Math.min(9,multiplier+0.25);multTimer=3;
  if(Math.random()<0.55)pickups.push({x:e.x,y:e.y,vx:(Math.random()-0.5)*60,vy:40,r:5});
