@@ -27,7 +27,7 @@ let state='title', last=0, shake=0, paused=false;
 let reactorMode=false;
 let player, bullets=[], ebullets=[], enemies=[], particles=[], pickups=[], stars=[];
 const ZONES=[
- {name:'ASTEROID BELT',jp:'小 惑 星 帯',goal:220,boss:'BOULDER KING',tint:'rgba(120,80,40,.16)',accent:'#ffb066'},
+ {name:'ASTEROID BELT',jp:'小 惑 星 帯',goal:320,boss:'BOULDER KING',tint:'rgba(120,80,40,.16)',accent:'#ffb066'},
  {name:'DERELICT FLEET',jp:'残 骸 艦 隊',goal:260,boss:'SALVAGE BARON',tint:'rgba(40,90,90,.18)',accent:'#5ce1c8'},
  {name:'NEBULA SHALLOWS',jp:'星 雲 の 浅 瀬',goal:300,boss:'NEBULA WITCH',tint:'rgba(150,40,160,.18)',accent:'#ff5ce1'},
  {name:'ICE RING',jp:'氷 の 環',goal:340,boss:'FROST ADMIRAL',tint:'rgba(60,140,220,.18)',accent:'#7df9ff'},
@@ -35,7 +35,7 @@ const ZONES=[
  {name:'BLACK MARKET PORT',jp:'闇 市 港',goal:420,boss:'THE DOCKMASTER',tint:'rgba(40,160,90,.16)',accent:'#39ff9a'},
  {name:'DEAD STAR',jp:'死 星',goal:460,boss:'VOID REAPER',tint:'rgba(70,40,140,.20)',accent:'#c792ff'},
  {name:'GATEKEEPER DOOR',jp:'門 番 の 扉',goal:500,boss:'THE GATEKEEPER',tint:'rgba(160,20,40,.18)',accent:'#ff3860'}];
-let sector=1, sectorKills=0, sectorGoal=220, nextUpgradeAt=30, zoneTime=0, score=0, shards=0, multiplier=1, multTimer=0, spawnTimer=0, boss=null, choices=[];
+let sector=1, sectorKills=0, sectorGoal=320, nextUpgradeAt=25, zoneTime=0, score=0, shards=0, multiplier=1, multTimer=0, spawnTimer=0, boss=null, choices=[];
 let upgrades={}, autofire=false, floaters=[], effects=[], hitstop=0, banner=null, warningT=0, sectorCardT=0;
 const UPGRADES=[
  {id:'ion',cat:'WEAPON',name:'Ion Cannon',desc:'WEAPON: hits arc ion lightning to +1 nearby enemy. Fry whole squadrons.',apply:()=>player.chain+=1},
@@ -291,7 +291,7 @@ function killEnemy(e){
  multiplier=Math.min(9,multiplier+0.25);multTimer=3;
  if(e.reactor)pickups.push({x:e.x,y:e.y,vx:0,vy:26,r:13,reactor:true});
  else if(Math.random()<0.55)pickups.push({x:e.x,y:e.y,vx:(Math.random()-0.5)*60,vy:40,r:5});
- if(state==='playing'){sectorKills++; if(sectorKills%100===0){for(let k=0;k<2;k++){spawnEnemy();const mb=enemies[enemies.length-1];mb.type='bulwark';mb.r=30;mb.hp=60+sector*30;mb.speed=30;mb.score=1000;mb.color='#ffd166';mb.reactor=true;}banner={text:'MINI-BOSS SQUADRON',t:1.6};} if(sectorKills>=sectorGoal){spawnBoss();} else if(sectorKills>=nextUpgradeAt){nextUpgradeAt+=30;offerUpgrades();}}
+ if(state==='playing'){sectorKills++; if(sectorKills%100===0){for(let k=0;k<2;k++){spawnEnemy();const mb=enemies[enemies.length-1];mb.type='bulwark';mb.r=30;mb.hp=60+sector*30;mb.speed=30;mb.score=1000;mb.color='#ffd166';mb.reactor=true;}banner={text:'MINI-BOSS SQUADRON',t:1.6};} if(sectorKills>=sectorGoal){spawnBoss();} else if(sectorKills>=nextUpgradeAt){nextUpgradeAt+=25;offerUpgrades();}}
 }
 function offerUpgrades(){
  state='upgrade';ebullets=[];
@@ -379,7 +379,7 @@ function update(dt){
  if(player.dashTime>0)effects.push({type:'ghost',x:player.x,y:player.y,angle:player.angle,life:0.28,max:0.28,color:'#7df9ff'});
  if(upgrades.speed&&Math.random()<0.7)particles.push({x:player.x,y:player.y+10,vx:(Math.random()-0.5)*30,vy:90,life:0.4,max:0.4,color:'#38e8ff',r:2.4});
  if(multTimer>0){multTimer-=dt;if(multTimer<=0)multiplier=1;}
- if(state==='playing'){zoneTime+=dt;if(zoneTime>=210)spawnBoss();}
+ if(state==='playing'){zoneTime+=dt;if(zoneTime>=300)spawnBoss();}
  // spawning
  if(state==='playing'){spawnTimer-=dt;if(spawnTimer<=0){if(enemies.length<72){spawnEnemy();spawnEnemy();if(Math.random()<0.45+sector*0.08)spawnEnemy();if(sector>=3&&Math.random()<0.4)spawnEnemy();}spawnTimer=Math.max(0.16,0.52-sector*0.06);}}
  // bullets
