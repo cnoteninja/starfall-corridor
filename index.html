@@ -786,28 +786,35 @@ function renderBg(){
    c.strokeStyle='rgba(230,238,255,.35)';c.lineWidth=1;c.beginPath();c.arc(cx,cy,cr,Math.PI*0.9,Math.PI*1.7);c.stroke();}
  c.fillStyle='rgba(6,2,20,.55)';c.beginPath();c.arc(17,5,28,0,TAU);c.fill();
  c.restore();
- // megastructure spires silhouettes with lit windows + antenna beacons
- const rnd=(n)=>{const x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x);};
- for(const side of [0,1])for(let i=0;i<9;i++){
-   const bw=34+rnd(i*3+side)*56, bh=90+rnd(i*7+side*13)*300;
-   const bx=side? W-8-bw-(i%3)*26 : 8+(i%3)*26, by=H-bh+((i*53)%70);
-   c.fillStyle=i%2?'rgba(10,6,26,.92)':'rgba(16,9,36,.88)';
-   c.fillRect(bx,by,bw,bh+80);
-   c.beginPath();c.moveTo(bx,by);c.lineTo(bx+bw*0.5,by-16-rnd(i)*22);c.lineTo(bx+bw,by);c.closePath();c.fill();
-   c.strokeStyle='rgba(0,229,255,.20)';c.lineWidth=1;c.strokeRect(bx+.5,by+.5,bw-1,bh+80);
-   for(let wy=by+12;wy<H-6;wy+=13)for(let wx=bx+5;wx<bx+bw-5;wx+=9){
-     if(rnd(wx*3.1+wy*1.7)>0.62){c.fillStyle=rnd(wx+wy)>0.82?'rgba(255,45,149,.85)':(rnd(wx*2+wy)>0.5?'rgba(255,190,90,.8)':'rgba(120,230,255,.75)');
-       c.fillRect(wx,wy,3.4,5);}}
-   if(i%3===0){c.strokeStyle='rgba(200,210,255,.5)';c.beginPath();c.moveTo(bx+bw/2,by-14);c.lineTo(bx+bw/2,by-44);c.stroke();
-     c.fillStyle='rgba(255,56,96,.95)';c.beginPath();c.arc(bx+bw/2,by-46,2.6,0,TAU);c.fill();}
- }
- // vertical neon signs (Blade Runner street kanji)
- const signs=[['酒',34,300,'#ff2d95'],['闇市',W-58,240,'#00e5ff'],['修理',W-52,430,'#ffb347'],['星屑',40,470,'#39ff9a']];
- for(const [txt,sx,sy,col] of signs){c.save();c.translate(sx,sy);
-   c.fillStyle='rgba(5,2,16,.85)';c.fillRect(-13,-8,26,txt.length*30+16);
-   c.strokeStyle=col;c.lineWidth=1.6;c.shadowColor=col;c.shadowBlur=12;c.strokeRect(-13,-8,26,txt.length*30+16);
-   c.fillStyle=col;c.font='bold 21px system-ui';c.textAlign='center';
-   [...txt].forEach((ch,i)=>c.fillText(ch,0,20+i*30));c.restore();}
+ // orbital wreckage: broken station ring, docking arms, dead fleet silhouettes
+ c.save();c.translate(150,470);c.rotate(-0.5);
+ c.strokeStyle='rgba(140,160,190,.5)';c.lineWidth=13;
+ c.beginPath();c.arc(0,0,86,0.4,4.4);c.stroke();
+ c.strokeStyle='rgba(20,26,44,.9)';c.lineWidth=13;
+ for(let i=0;i<9;i++){const a=0.55+i*0.44;c.beginPath();c.arc(0,0,86,a,a+0.07);c.stroke();}
+ c.strokeStyle='rgba(0,229,255,.35)';c.lineWidth=2;c.beginPath();c.arc(0,0,93,0.4,4.4);c.stroke();
+ for(let i=0;i<14;i++){const a=0.6+i*0.27;if(i%3===0)continue;
+   c.fillStyle=i%4?'rgba(255,190,90,.75)':'rgba(255,45,149,.8)';
+   c.fillRect(Math.cos(a)*86-2,Math.sin(a)*86-2,4,3);}
+ c.fillStyle='rgba(255,56,96,.95)';c.beginPath();c.arc(Math.cos(4.4)*86,Math.sin(4.4)*86,3,0,TAU);c.fill();
+ c.restore();
+ // docking arm + dead capital ship, right side
+ c.save();c.translate(838,430);c.rotate(0.22);
+ c.fillStyle='rgba(12,16,34,.92)';c.strokeStyle='rgba(120,150,200,.4)';c.lineWidth=1.6;
+ c.beginPath();c.moveTo(-90,-13);c.lineTo(40,-19);c.lineTo(96,-6);c.lineTo(96,8);c.lineTo(30,17);c.lineTo(-90,11);c.closePath();c.fill();c.stroke();
+ c.fillRect(-30,-34,44,17);c.strokeRect(-30,-34,44,17);
+ c.fillRect(48,-30,10,24);c.strokeRect(48,-30,10,24);
+ for(let i=0;i<11;i++){if(i%3===1)continue;c.fillStyle=i%4?'rgba(255,190,90,.7)':'rgba(120,230,255,.7)';c.fillRect(-76+i*15,-3,5,3.4);}
+ c.strokeStyle='rgba(255,120,60,.5)';c.beginPath();c.moveTo(-90,-13);c.lineTo(-118,-22);c.moveTo(-90,11);c.lineTo(-116,20);c.stroke();
+ c.restore();
+ // distant fleet silhouettes
+ for(const [fx,fy,fs,fr] of [[300,86,0.5,0.1],[660,64,0.38,-0.06],[520,120,0.28,0.16]]){
+   c.save();c.translate(fx,fy);c.rotate(fr);c.scale(fs,fs);
+   c.fillStyle='rgba(8,6,24,.85)';
+   c.beginPath();c.moveTo(-70,-8);c.lineTo(50,-12);c.lineTo(84,0);c.lineTo(50,12);c.lineTo(-70,8);c.closePath();c.fill();
+   c.fillRect(-16,-26,34,15);
+   c.fillStyle='rgba(255,190,90,.65)';for(let i=0;i<6;i++)c.fillRect(-52+i*18,-2,6,3);
+   c.restore();}
  // haze bands
  for(let i=0;i<5;i++){const hy=70+i*118;const hg=c.createLinearGradient(0,hy,0,hy+44);
    hg.addColorStop(0,'rgba(20,8,44,0)');hg.addColorStop(0.5,`rgba(30,12,58,${0.16+i*0.03})`);hg.addColorStop(1,'rgba(20,8,44,0)');
