@@ -31,7 +31,7 @@ const ZONES=[
  {name:'NEBULA SHALLOWS',jp:'星 雲 の 浅 瀬',goal:300,boss:'NEBULA WITCH',tint:'rgba(150,40,160,.18)',accent:'#ff5ce1'},
  {name:'ICE RING',jp:'氷 の 環',goal:340,boss:'FROST ADMIRAL',tint:'rgba(60,140,220,.18)',accent:'#7df9ff'},
  {name:'GATEKEEPER DOOR',jp:'門 番 の 扉',goal:380,boss:'THE GATEKEEPER',tint:'rgba(160,20,40,.18)',accent:'#ff3860'}];
-let sector=1, sectorKills=0, sectorGoal=220, nextUpgradeAt=30, score=0, shards=0, multiplier=1, multTimer=0, spawnTimer=0, boss=null, choices=[];
+let sector=1, sectorKills=0, sectorGoal=220, nextUpgradeAt=30, zoneTime=0, score=0, shards=0, multiplier=1, multTimer=0, spawnTimer=0, boss=null, choices=[];
 let upgrades={}, autofire=false, floaters=[], effects=[], hitstop=0, banner=null, warningT=0, sectorCardT=0;
 const UPGRADES=[
  {id:'ion',cat:'WEAPON',name:'Ion Cannon',desc:'WEAPON: hits arc ion lightning to +1 nearby enemy. Fry whole squadrons.',apply:()=>player.chain+=1},
@@ -289,24 +289,31 @@ function killEnemy(e){
  if(state==='playing'){sectorKills++; if(sectorKills%100===0){for(let k=0;k<2;k++){spawnEnemy();const mb=enemies[enemies.length-1];mb.type='bulwark';mb.r=30;mb.hp=60+sector*30;mb.speed=30;mb.score=1000;mb.color='#ffd166';}banner={text:'MINI-BOSS SQUADRON',t:1.6};} if(sectorKills>=sectorGoal){spawnBoss();} else if(sectorKills>=nextUpgradeAt){nextUpgradeAt+=30;offerUpgrades();}}
 }
 function offerUpgrades(){
- state='upgrade';enemies=[];ebullets=[];
- const pool=[...UPGRADES].sort(()=>Math.random()-0.5);
+ state='upgrade';ebullets=[];
+ const ownedW=UPGRADES.filter(u=>u.cat==='WEAPON'&&upgrades[u.id]).length;
+ const ownedP=UPGRADES.filter(u=>u.cat==='PASSIVE'&&upgrades[u.id]).length;
+ const pool=UPGRADES.filter(u=>{
+   if((upgrades[u.id]||0)>=3)return false;               // level 3 cap, like Ball x Pit
+   if(!upgrades[u.id]&&u.cat==='WEAPON'&&ownedW>=4)return false;  // 4 weapon slots
+   if(!upgrades[u.id]&&u.cat==='PASSIVE'&&ownedP>=4)return false; // 4 passive slots
+   return true;}).sort(()=>Math.random()-0.5);
  choices=pool.slice(0,3);
+ while(choices.length<3)choices.push({id:'salvage'+choices.length,cat:'PASSIVE',name:'Salvage',desc:'Everything is maxed. +50 hull repair and +2000 score.',apply:()=>{player.hp=Math.min(player.maxHp,player.hp+50);score+=2000;}});
  // Fusion offer: Split + Ricochet owned -> Pinball Barrage replaces first card
  const fusions=[];
- if(upgrades.split&&upgrades.ricochet&&!upgrades.pinball)fusions.push({id:'pinball',name:'★ FUSION: Pinball Barrage',desc:'FUSION: shots bounce enemy-to-enemy and walls, gaining damage every bounce. Pure chaos.',apply:()=>{player.ricochet+=3;player.damage*=1.4;}});
- if(upgrades.explosive&&upgrades.chain&&!upgrades.stormnova)fusions.push({id:'stormnova',name:'★ FUSION: Storm Nova',desc:'FUSION: Nova explosions arc lightning onward. Every kill starts a storm.',apply:()=>{player.stormNova=1;player.chain+=1;}});
- if(upgrades.pierce&&upgrades.rapid&&!upgrades.railstorm)fusions.push({id:'railstorm',name:'★ FUSION: Railstorm',desc:'FUSION: piercing shots fire 45% faster and hit 40% harder. A river of lances.',apply:()=>{player.fireRate*=1.45;player.damage*=1.4;}});
- if(upgrades.split&&upgrades.drone&&!upgrades.carrier)fusions.push({id:'carrier',name:'★ FUSION: Carrier Wing',desc:'FUSION: +2 orbit drones and drones fire split shots. Your own squadron.',apply:()=>{player.drones+=2;player.droneSplit=1;}});
- if(upgrades.crit&&upgrades.damage&&!upgrades.executioner)fusions.push({id:'executioner',name:'★ FUSION: Executioner',desc:'FUSION: crits deal 6x and crit chance +15%. Bosses fear you now.',apply:()=>{player.crit+=0.15;player.critMult=6;}});
+ if(upgrades.split>=3&&upgrades.ricochet>=3&&!upgrades.pinball)fusions.push({id:'pinball',name:'★ FUSION: Pinball Barrage',desc:'FUSION: shots bounce enemy-to-enemy and walls, gaining damage every bounce. Pure chaos.',apply:()=>{player.ricochet+=3;player.damage*=1.4;}});
+ if(upgrades.explosive>=3&&upgrades.chain>=3&&!upgrades.stormnova)fusions.push({id:'stormnova',name:'★ FUSION: Storm Nova',desc:'FUSION: Nova explosions arc lightning onward. Every kill starts a storm.',apply:()=>{player.stormNova=1;player.chain+=1;}});
+ if(upgrades.pierce>=3&&upgrades.rapid>=3&&!upgrades.railstorm)fusions.push({id:'railstorm',name:'★ FUSION: Railstorm',desc:'FUSION: piercing shots fire 45% faster and hit 40% harder. A river of lances.',apply:()=>{player.fireRate*=1.45;player.damage*=1.4;}});
+ if(upgrades.split>=3&&upgrades.drone>=3&&!upgrades.carrier)fusions.push({id:'carrier',name:'★ FUSION: Carrier Wing',desc:'FUSION: +2 orbit drones and drones fire split shots. Your own squadron.',apply:()=>{player.drones+=2;player.droneSplit=1;}});
+ if(upgrades.crit>=3&&upgrades.damage>=3&&!upgrades.executioner)fusions.push({id:'executioner',name:'★ FUSION: Executioner',desc:'FUSION: crits deal 6x and crit chance +15%. Bosses fear you now.',apply:()=>{player.crit+=0.15;player.critMult=6;}});
  const evo=(id,name,desc,apply)=>({id,cat:'EVOLUTION',name:'★ EVOLUTION: '+name,desc,apply});
- if(upgrades.ion&&upgrades.reactor&&!upgrades.ionstorm)fusions.push(evo('ionstorm','Ion Storm','EVOLUTION: ion arcs jump +2 targets and fire rate +25%. A thunderstorm with a trigger.',()=>{player.chain+=2;player.fireRate*=1.25;}));
- if(upgrades.railgun&&upgrades.targeting&&!upgrades.godslug)fusions.push(evo('godslug','Godslug','EVOLUTION: railgun slugs pierce everything, crits 6x. Delete lines of ships.',()=>{player.pierce+=3;player.critMult=6;player.damage*=1.3;}));
- if(upgrades.seeker&&upgrades.split&&!upgrades.swarm)fusions.push(evo('swarm','Missile Swarm','EVOLUTION: +3 seeker launchers. The sky fills with your missiles.',()=>{player.seekers+=3;}));
- if(upgrades.gravity&&upgrades.magnet&&!upgrades.singularity)fusions.push(evo('singularity','Singularity','EVOLUTION: gravity wells are twice as strong and shards fly from everywhere.',()=>{player.gravity+=2;player.magnet+=260;}));
- if(upgrades.tesla&&upgrades.shield&&!upgrades.aegisfield)fusions.push(evo('aegisfield','Aegis Field','EVOLUTION: +1 shield and Tesla aura doubles. Nothing touches you.',()=>{player.shield+=1;player.tesla+=2;}));
- if(upgrades.torpedo&&upgrades.explosive&&!upgrades.supernova)fusions.push(evo('supernova','Supernova','EVOLUTION: every hit is a star going off. Splash +2, damage +30%.',()=>{player.explosive+=2;player.damage*=1.3;}));
- if(upgrades.drone&&upgrades.reactor&&!upgrades.hive)fusions.push(evo('hive','Hive Carrier','EVOLUTION: +2 drones, drones fire split shots, fire rate +15%.',()=>{player.drones+=2;player.droneSplit=1;player.fireRate*=1.15;}));
+ if(upgrades.ion>=3&&upgrades.reactor>=3&&!upgrades.ionstorm)fusions.push(evo('ionstorm','Ion Storm','EVOLUTION: ion arcs jump +2 targets and fire rate +25%. A thunderstorm with a trigger.',()=>{player.chain+=2;player.fireRate*=1.25;}));
+ if(upgrades.railgun>=3&&upgrades.targeting>=3&&!upgrades.godslug)fusions.push(evo('godslug','Godslug','EVOLUTION: railgun slugs pierce everything, crits 6x. Delete lines of ships.',()=>{player.pierce+=3;player.critMult=6;player.damage*=1.3;}));
+ if(upgrades.seeker>=3&&upgrades.split>=3&&!upgrades.swarm)fusions.push(evo('swarm','Missile Swarm','EVOLUTION: +3 seeker launchers. The sky fills with your missiles.',()=>{player.seekers+=3;}));
+ if(upgrades.gravity>=3&&upgrades.magnet>=3&&!upgrades.singularity)fusions.push(evo('singularity','Singularity','EVOLUTION: gravity wells are twice as strong and shards fly from everywhere.',()=>{player.gravity+=2;player.magnet+=260;}));
+ if(upgrades.tesla>=3&&upgrades.shield>=3&&!upgrades.aegisfield)fusions.push(evo('aegisfield','Aegis Field','EVOLUTION: +1 shield and Tesla aura doubles. Nothing touches you.',()=>{player.shield+=1;player.tesla+=2;}));
+ if(upgrades.torpedo>=3&&upgrades.explosive>=3&&!upgrades.supernova)fusions.push(evo('supernova','Supernova','EVOLUTION: every hit is a star going off. Splash +2, damage +30%.',()=>{player.explosive+=2;player.damage*=1.3;}));
+ if(upgrades.drone>=3&&upgrades.reactor>=3&&!upgrades.hive)fusions.push(evo('hive','Hive Carrier','EVOLUTION: +2 drones, drones fire split shots, fire rate +15%.',()=>{player.drones+=2;player.droneSplit=1;player.fireRate*=1.15;}));
  if(fusions.length)choices[0]=fusions[Math.floor(Math.random()*fusions.length)];
 }
 function chooseUpgrade(i){
@@ -367,6 +374,7 @@ function update(dt){
  if(player.dashTime>0)effects.push({type:'ghost',x:player.x,y:player.y,angle:player.angle,life:0.28,max:0.28,color:'#7df9ff'});
  if(upgrades.speed&&Math.random()<0.7)particles.push({x:player.x,y:player.y+10,vx:(Math.random()-0.5)*30,vy:90,life:0.4,max:0.4,color:'#38e8ff',r:2.4});
  if(multTimer>0){multTimer-=dt;if(multTimer<=0)multiplier=1;}
+ if(state==='playing'){zoneTime+=dt;if(zoneTime>=210)spawnBoss();}
  // spawning
  if(state==='playing'){spawnTimer-=dt;if(spawnTimer<=0){if(enemies.length<72){spawnEnemy();spawnEnemy();if(Math.random()<0.45+sector*0.08)spawnEnemy();if(sector>=3&&Math.random()<0.4)spawnEnemy();}spawnTimer=Math.max(0.16,0.52-sector*0.06);}}
  // bullets
@@ -407,7 +415,7 @@ function update(dt){
   if(!hit&&boss&&Math.hypot(b.x-boss.x,b.y-boss.y)<b.r+boss.r){
     const crit=Math.random()<player.crit;boss.hp-=b.dmg*(crit?(player.critMult||3):1);floaters.push({x:boss.x,y:boss.y-boss.r-8,text:(crit?'CRIT ':'')+Math.round(b.dmg*(crit?(player.critMult||3):1)*10),color:crit?'#ffd166':'#dff6ff',life:0.65,big:crit});burst(b.x,b.y,'#ffd166',6,170);hit=true;
     if(boss.hp<=0){score+=5000*multiplier;shards+=50;burst(boss.x,boss.y,'#ffffff',90,380);const bz=boss.zone;boss=null;enemies=[];ebullets=[];sfxBossDown();
-    if(bz>=5){state='win';}else{sector=bz+1;sectorKills=0;sectorGoal=ZONES[sector-1].goal;nextUpgradeAt=30;state='upgrade';offerUpgrades();sectorCardT=2.4;}}
+    if(bz>=5){state='win';}else{sector=bz+1;sectorKills=0;zoneTime=0;sectorGoal=ZONES[sector-1].goal;nextUpgradeAt=30;state='upgrade';offerUpgrades();sectorCardT=2.4;}}
   }
   if(hit)bullets.splice(i,1);
  }
@@ -917,7 +925,7 @@ function draw(){
      ctx.beginPath();ctx.arc(x+115,y+62,46,0,TAU);ctx.fill();ctx.stroke();
      drawUpgradeIcon(u.id,x+115,y+62);
      ctx.fillStyle=u.cat==='EVOLUTION'?'#ffd166':u.cat==='PASSIVE'?'#39ff9a':'#7df9ff';ctx.font='bold 13px system-ui';ctx.fillText(u.cat||'WEAPON',x+115,y+24);
-     if(upgrades[u.id]){ctx.fillStyle='#ffd166';ctx.font='bold 14px system-ui';ctx.fillText('OWNED x'+upgrades[u.id],x+115,y+40);}
+     if(upgrades[u.id]){ctx.fillStyle='#ffd166';ctx.font='bold 14px system-ui';ctx.fillText('LV '+upgrades[u.id]+' / 3',x+115,y+40);}
      ctx.fillStyle='#fff';ctx.font='bold 20px system-ui';
      wrap(u.name,x+115,y+132,205,24);
      ctx.fillStyle='#bfefff';ctx.font='15px system-ui';wrap(u.desc,x+115,y+172,198,20);
