@@ -435,6 +435,44 @@ function drawUpgradeIcon(id,cx,cy){
  }else{ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(0,0,20,0,TAU);ctx.fill();}
  ctx.shadowBlur=0;ctx.restore();
 }
+
+function drawHeroShip(x,y,angle,scale=1){
+ ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(scale,scale);ctx.lineJoin='round';
+ // blue-white exhaust plume (Outlaw Star style)
+ const pl=34+Math.random()*16;
+ ctx.fillStyle='rgba(140,190,255,.75)';
+ ctx.beginPath();ctx.moveTo(-16,-7);ctx.lineTo(-16-pl,-13);ctx.lineTo(-26-pl*0.6,-3);ctx.lineTo(-18-pl,0);
+ ctx.lineTo(-26-pl*0.6,3);ctx.lineTo(-16-pl,13);ctx.lineTo(-16,7);ctx.closePath();ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.95)';
+ ctx.beginPath();ctx.moveTo(-16,-4.4);ctx.lineTo(-16-pl*0.72,0);ctx.lineTo(-16,4.4);ctx.closePath();ctx.fill();
+ // side pods with gold spikes
+ for(const side of[-1,1]){
+   ctx.fillStyle='#8a1020';ctx.strokeStyle='#0a0a18';ctx.lineWidth=2.4;
+   ctx.beginPath();ctx.moveTo(-2,side*8);ctx.lineTo(-14,side*19);ctx.lineTo(-6,side*20);ctx.lineTo(4,side*10);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.fillStyle='#d90429';ctx.beginPath();ctx.ellipse(-8,side*20,13,5.4,side*0.18,0,TAU);ctx.fill();ctx.stroke();
+   ctx.fillStyle='#ffd166';ctx.beginPath();ctx.ellipse(2,side*19,4.6,4,0,0,TAU);ctx.fill();ctx.stroke();
+   ctx.strokeStyle='#b8860b';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(-19,side*22);ctx.lineTo(-34,side*27);ctx.stroke();
+   ctx.fillStyle='#3a6ea5';ctx.beginPath();ctx.ellipse(-4,side*20,5,2.2,side*0.18,0,TAU);ctx.fill();
+ }
+ // main hull: long red, black bands
+ const hg=ctx.createLinearGradient(0,-9,0,9);hg.addColorStop(0,'#ff3355');hg.addColorStop(0.5,'#d90429');hg.addColorStop(1,'#7a0a1e');
+ ctx.fillStyle=hg;ctx.strokeStyle='#0a0a18';ctx.lineWidth=2.6;ctx.shadowColor='rgba(255,51,85,.65)';ctx.shadowBlur=10;
+ ctx.beginPath();ctx.moveTo(36,0);ctx.lineTo(18,-4.6);ctx.lineTo(2,-7.4);ctx.lineTo(-10,-8.6);ctx.lineTo(-17,-5);
+ ctx.lineTo(-17,5);ctx.lineTo(-10,8.6);ctx.lineTo(2,7.4);ctx.lineTo(18,4.6);ctx.closePath();ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+ ctx.fillStyle='#14141f';
+ for(const bx of[-6,4]){ctx.beginPath();ctx.moveTo(bx,-8.2);ctx.lineTo(bx+6,-7.8);ctx.lineTo(bx+6,7.8);ctx.lineTo(bx,8.2);ctx.closePath();ctx.fill();}
+ // gold engine ring
+ ctx.fillStyle='#c99700';ctx.strokeStyle='#0a0a18';ctx.lineWidth=2.2;
+ ctx.beginPath();ctx.ellipse(-17,0,5.4,8.6,0,0,TAU);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#ffd166';ctx.beginPath();ctx.ellipse(-18.4,0,3,5.6,0,0,TAU);ctx.fill();
+ ctx.fillStyle='#fff3c4';ctx.beginPath();ctx.ellipse(-19,0,1.6,3.2,0,0,TAU);ctx.fill();
+ // canopy + nose detail
+ ctx.fillStyle='#38e8ff';ctx.strokeStyle='#0a0a18';ctx.lineWidth=1.8;
+ ctx.beginPath();ctx.ellipse(20,0,6.4,3.4,0,0,TAU);ctx.fill();ctx.stroke();
+ ctx.fillStyle='rgba(255,255,255,.92)';ctx.beginPath();ctx.ellipse(22,-1.2,2.4,1.1,-0.4,0,TAU);ctx.fill();
+ ctx.strokeStyle='#0a0a18';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(28,-2.6);ctx.lineTo(28,2.6);ctx.stroke();
+ ctx.restore();
+}
 function drawEnemyShip(e){
  const a=e.type==='mine'?e.t*1.4:Math.atan2(player.y-e.y,player.x-e.x);
  ctx.save();ctx.translate(e.x,e.y);ctx.rotate(a);
@@ -596,26 +634,7 @@ function draw(){
   ctx.fillStyle='#fff';ctx.font='bold 15px system-ui';ctx.textAlign='center';ctx.fillText('THE GATEKEEPER',W/2,18);}
  if(player&&(state==='playing'||state==='boss'||state==='upgrade')){
    if(!(player.invuln>0&&Math.floor(performance.now()/70)%2)){
-     ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.angle);
-     // engine flame
-     const fl=14+Math.random()*12;const fg=ctx.createLinearGradient(-12,0,-12-fl-12,0);
-     fg.addColorStop(0,'#ffffff');fg.addColorStop(0.35,'#ffd166');fg.addColorStop(1,'rgba(255,56,96,0)');
-     ctx.fillStyle=fg;ctx.beginPath();ctx.moveTo(-12,-5);ctx.lineTo(-14-fl,0);ctx.lineTo(-12,5);ctx.closePath();ctx.fill();
-     // wings (red)
-     ctx.fillStyle='#8a1020';ctx.strokeStyle='#0a0a18';ctx.lineWidth=2.6;ctx.lineJoin='round';
-     ctx.beginPath();ctx.moveTo(4,-4);ctx.lineTo(-8,-10);ctx.lineTo(-22,-26);ctx.lineTo(-13,-5);ctx.lineTo(-18,-2);ctx.closePath();ctx.fill();ctx.stroke();
-     ctx.beginPath();ctx.moveTo(4,4);ctx.lineTo(-8,10);ctx.lineTo(-22,26);ctx.lineTo(-13,5);ctx.lineTo(-18,2);ctx.closePath();ctx.fill();ctx.stroke();
-     ctx.fillStyle='#c8ccd8';for(const side of[-1,1]){ctx.fillRect(2,side*13-1.8,17,3.6);ctx.strokeRect(2,side*13-1.8,17,3.6);}
-     // hull (cel white)
-     const hg=ctx.createLinearGradient(0,-8,0,8);hg.addColorStop(0,'#e8ecff');hg.addColorStop(0.5,'#9aa3c7');hg.addColorStop(1,'#4a5178');
-     ctx.fillStyle=hg;ctx.shadowColor='rgba(56,232,255,.8)';ctx.shadowBlur=10;
-     ctx.beginPath();ctx.moveTo(32,0);ctx.lineTo(10,-6.4);ctx.lineTo(-6,-7.6);ctx.lineTo(-14,-4);ctx.lineTo(-10,0);ctx.lineTo(-14,4);ctx.lineTo(-6,7.6);ctx.lineTo(10,6.4);ctx.closePath();ctx.fill();ctx.stroke();ctx.shadowBlur=0;
-     // nose stripe + canopy
-     ctx.fillStyle='#e63946';ctx.beginPath();ctx.moveTo(32,0);ctx.lineTo(15,-3.2);ctx.lineTo(15,3.2);ctx.closePath();ctx.fill();
-     ctx.fillStyle='#38e8ff';ctx.strokeStyle='#0a0a18';ctx.lineWidth=1.8;
-     ctx.beginPath();ctx.ellipse(6,0,7,4.2,0,0,TAU);ctx.fill();ctx.stroke();
-     ctx.fillStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.ellipse(8,-1.4,2.6,1.3,-0.4,0,TAU);ctx.fill();
-     ctx.restore();
+     drawHeroShip(player.x,player.y,player.angle,1);
      if(player.shield>0){ctx.save();ctx.translate(player.x,player.y);ctx.rotate(performance.now()*0.0015);
      ctx.fillStyle='rgba(56,232,255,.13)';ctx.strokeStyle='rgba(125,249,255,.9)';ctx.lineWidth=2.4;ctx.shadowColor='#38e8ff';ctx.shadowBlur=14;
      ctx.beginPath();for(let i=0;i<6;i++){const a=i*TAU/6;const x=Math.cos(a)*30,y=Math.sin(a)*30;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.closePath();ctx.fill();ctx.stroke();
@@ -706,6 +725,8 @@ function draw(){
    ctx.fillStyle='#dff6ff';ctx.font='18px system-ui';
    ctx.fillText('PC: WASD + mouse · Controller: twin sticks, A dash, Y autofire · Phone: two thumbs',W/2,330);
    ctx.fillText('Chain kills to raise your multiplier. Getting hit resets it.',W/2,360);
+   const ft=(performance.now()*0.00011)%1.35,fx=-140+ft*(W+280),fy=402+Math.sin(performance.now()*0.0022)*9;
+   drawHeroShip(fx,fy,0,1.55);
    ctx.fillStyle='#ffd166';ctx.font='bold 24px system-ui';ctx.fillText('TAP, CLICK, OR PRESS ENTER / A TO LAUNCH',W/2,440);
  }
  if(state==='upgrade'){
