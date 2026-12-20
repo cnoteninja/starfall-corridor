@@ -65,7 +65,7 @@ const UPGRADES=[
 
 // ---- Epic spacey Euro techno: procedural WebAudio loop, no audio files ----
 let AC=null, musicOn=true, sfxOn=true, lastShotSfx=0, pickupCombo=0, pickupComboT=0, musicTimer=null, nextStepTime=0, step=0;
-const BPM=144, STEP=60/BPM/2; // 8th notes
+const BPM=116, STEP=60/BPM/2; // 8th notes, Eva march tempo
 const CHORDS=[ // Dm, Bb, Gm, A — dark harmonic-minor pull
  [293.66,349.23,440.00,587.33],
  [233.08,293.66,349.23,466.16],
@@ -186,43 +186,47 @@ function supersaw(freq,t,dur,vol){
 }
 function scheduleMusic(){
  if(!AC||!musicOn)return;
- if(nextStepTime<AC.currentTime-0.15)nextStepTime=AC.currentTime+0.06; // tab was hidden: skip ahead, never catch up
+ if(nextStepTime<AC.currentTime-0.15)nextStepTime=AC.currentTime+0.06;
  let guard=0;
  while(nextStepTime<AC.currentTime+0.22&&guard++<64){
   const t=nextStepTime, bar=Math.floor(step/8)%4, s8=step%8;
-  const totalBar=Math.floor(step/8), LOOP_BARS=256; // 256 bars @144bpm = ~7.1 min loop (typical run + ~2 min)
-  const barInLoop=totalBar%LOOP_BARS, section=Math.floor(barInLoop/32); // 8 sections x 32 bars
-  const dark=0.89; // whole-step down, darker
-  const chord=CHORDS[bar].map(f=>f*dark), bassRoot=BASS[bar]*dark;
-  const noKick=(section===4), sparse=(section===0||section===4), build=(section===1||section===5);
+  const totalBar=Math.floor(step/8), section=Math.floor((totalBar%128)/16); // 8 sections x 16 bars
+  const chord=CHORDS[bar], bassRoot=BASS[bar];
   const bossMode=(state==='boss');
-  // BOOMING club kick, four on the floor
-  if(s8%2===0&&!noKick){tone(118,t,0.38,'sine',0.72,28);noiseHit(t,0.03,0.10,2200);}
-  // clap on 2 & 4
-  if((s8===2||s8===6)&&!sparse){noiseHit(t,0.14,0.16,1100);noiseHit(t+0.012,0.10,0.12,1500);}
-  // offbeat open hat + driving 16th-feel hats
-  if(s8%2===1)noiseHit(t,0.11,0.085,7500);
-  noiseHit(t+STEP/2,0.035,bossMode?0.055:0.035,9500);
-  // rolling octave bassline, every 8th
-  const root=bassRoot*2;
-  tone(s8%2?root*2:root,t,0.20,'sawtooth',0.22);tone((s8%2?root*2:root)*1.007,t,0.20,'square',0.10);
-  tone(root/2,t,0.22,'sine',0.30);
-  // supersaw arp racing through chord tones
-  const arp=[0,1,2,3,2,1,2,3];
-  if(!sparse)supersaw(chord[arp[s8]],t,0.30,build?0.018:0.026);
-  if(!sparse&&!build)supersaw(chord[arp[s8]],t+STEP/2,0.20,0.014);
-  // epic rave stab on bar start + the "and" of 3
-  if(s8===0||s8===5){for(const fq of chord)supersaw(fq,t,sparse?1.1:0.55,sparse?0.024:0.020);}
-  // spacey lead ping, sparse
-  if(s8===7)tone(chord[0]*2,t,0.9,'sine',0.05,chord[0]*1.98).connect(AC._delay);
-  if(bossMode){
-    // menacing threat layer: minor-2nd cluster drone + timpani heartbeat + dissonant bell
-    if(s8===0){supersaw(chord[0]/2,t,1.5,0.030);supersaw(chord[0]/2*1.059,t,1.5,0.026); // root + minor 2nd
-      tone(49,t,0.7,'sine',0.5,30);tone(49,t+STEP*1.5,0.5,'sine',0.38,30);} // heartbeat
-    if(s8===4){supersaw(chord[0]/2*1.414,t,1.2,0.022);tone(46,t,0.6,'sine',0.42,28);} // tritone
-    if(s8===7)tone(chord[0]*2.12,t,1.1,'triangle',0.055,chord[0]*2.0).connect(AC._delay); // sour bell
-    if(s8%2===1)noiseHit(t+STEP/2,0.05,0.05,6000);
-  }
+  const sparse=(section===0), build=(section===1||section===5), full=!sparse;
+  // ---- TIMPANI + marching kick (orchestral war drums, no club) ----
+  if(s8===0){tone(73.4,t,0.85,'sine',0.62,36.7);noiseHit(t,0.05,0.06,900);}
+  if(s8===4){tone(65.4,t,0.7,'sine',0.5,32.7);noiseHit(t,0.04,0.05,900);}
+  if(full&&(s8===3||s8===6))tone(58.3,t,0.4,'sine',0.34,29.1);
+  if(bossMode&&s8%2===0)tone(49,t,0.5,'sine',0.42,26); // heartbeat under boss
+  // ---- SNARE march + cymbal swells ----
+  if(full&&(s8===2||s8===6)){noiseHit(t,0.13,0.13,1800);noiseHit(t+0.02,0.08,0.07,3200);}
+  if(s8===7&&section%2===1)noiseHit(t,0.7,0.045,6800); // cymbal swell into next phrase
+  // ---- STRING OSTINATO: relentless 16th pulse (the Eva tension engine) ----
+  const ost=[0,0,2,0,0,3,2,1];
+  const sf=chord[ost[s8]]*2;
+  supersaw(sf,t,0.16,full?0.020:0.013);
+  supersaw(sf,t+STEP/2,0.14,full?0.016:0.010);
+  if(bossMode)supersaw(sf*1.059,t+STEP/2,0.14,0.010); // minor-2nd bite
+  // ---- CELLOS/BASSES: driving root-fifth ----
+  const root=bassRoot*4;
+  if(s8%2===0)tone(root,t,0.42,'sawtooth',0.16);
+  if(s8===6)tone(root*1.5,t,0.36,'sawtooth',0.13);
+  tone(root/2,t,0.5,'sine',0.26);
+  // ---- CHOIR: detuned vowel pads on chord changes ----
+  if(s8===0&&full){for(const fq of chord){vocalChop(fq,t,STEP*7.6);vocalChop(fq*1.003,t,STEP*7.6);}}
+  if(s8===0&&sparse){for(const fq of chord)vocalChop(fq/2,t,STEP*7.6);}
+  // ---- BRASS stabs: heroic/dread punctuation ----
+  if(full&&(s8===0||s8===5)){for(const fq of chord){tone(fq*2,t,0.5,'sawtooth',0.045);tone(fq*2.003,t,0.5,'square',0.02);}}
+  if(bossMode&&s8===4){for(const fq of chord)tone(fq*2*1.414,t,0.65,'sawtooth',0.04);} // tritone brass
+  // ---- PIANO-ish motif: sparse, lonely (Rei theme energy) ----
+  const motif=[null,3,null,2,null,1,2,null];
+  if(motif[s8]!==null&&(sparse||section===4)){
+    const mf=chord[motif[s8]]*2;
+    tone(mf,t,1.3,'triangle',0.075).connect(AC._delay);
+    tone(mf*2,t,0.7,'sine',0.028).connect(AC._delay);}
+  // ---- high string tremolo shimmer in full sections ----
+  if(full&&s8%2===1)tone(chord[3]*4,t,0.24,'sine',0.016,chord[3]*4.02);
   step++;nextStepTime+=STEP;
  }
 }
