@@ -28,20 +28,20 @@ let player, bullets=[], ebullets=[], enemies=[], particles=[], pickups=[], stars
 let sector=1, sectorKills=0, sectorGoal=18, score=0, shards=0, multiplier=1, multTimer=0, spawnTimer=0, boss=null, choices=[];
 let upgrades={}, autofire=false, floaters=[], effects=[], hitstop=0, banner=null;
 const UPGRADES=[
- {id:'rapid',name:'Overclocked Cannons',desc:'+40% fire rate. BRRRT.',apply:()=>player.fireRate*=1.4},
- {id:'split',name:'Split Shot',desc:'+1 projectile, wider fan',apply:()=>player.projectiles+=1},
- {id:'ricochet',name:'Ricochet Rounds',desc:'Shots bounce off walls, +25% dmg per bounce',apply:()=>player.ricochet+=1},
- {id:'damage',name:'HEAVY PULSE',desc:'+60% damage, bigger glowing slugs',apply:()=>{player.damage*=1.6;player.bulletR+=1.6;}},
- {id:'explosive',name:'Nova Rounds',desc:'Hits EXPLODE, splashing nearby enemies',apply:()=>player.explosive+=1},
- {id:'pierce',name:'Lance Rounds',desc:'Shots punch THROUGH enemies',apply:()=>player.pierce+=1},
- {id:'chain',name:'Chain Lightning',desc:'Hits arc lightning to a nearby enemy',apply:()=>player.chain+=1},
- {id:'drone',name:'Orbit Drone',desc:'A drone orbits you, firing on its own',apply:()=>player.drones+=1},
- {id:'speed',name:'Ion Thrusters',desc:'+20% move speed, leave a light trail',apply:()=>player.speed*=1.2},
- {id:'magnet',name:'Shard Vacuum',desc:'Pickups FLY to you from across the corridor',apply:()=>player.magnet+=170},
- {id:'shield',name:'Aegis Shield',desc:'Block a hit + shockwave clears bullets',apply:()=>player.shield+=1},
- {id:'dash',name:'Dash Capacitor',desc:'Dash recharges 45% faster',apply:()=>player.dashCdMax*=0.55},
- {id:'crit',name:'Crit Core',desc:'+20% crit chance, crits hit 3x',apply:()=>player.crit+=0.20},
- {id:'heal',name:'Repair Nanites',desc:'Restore 50 hull, +15 max hull',apply:()=>{player.maxHp+=15;player.hp=Math.min(player.maxHp,player.hp+50);}},
+ {id:'rapid',name:'Overclocked Cannons',desc:'Cannons cycle 40% faster. More bullets, more shredding, same aim.',apply:()=>player.fireRate*=1.4},
+ {id:'split',name:'Split Shot',desc:'Adds +1 projectile to every volley in a widening fan. Stack it and become a wall of fire.',apply:()=>player.projectiles+=1},
+ {id:'ricochet',name:'Ricochet Rounds',desc:'Shots bounce off corridor walls and hit 25% harder after each bounce. Bank shots around cover.',apply:()=>player.ricochet+=1},
+ {id:'damage',name:'HEAVY PULSE',desc:'+60% damage and bigger glowing slugs. Fewer hits to kill, chunkier impacts.',apply:()=>{player.damage*=1.6;player.bulletR+=1.6;}},
+ {id:'explosive',name:'Nova Rounds',desc:'Every hit detonates, splashing damage to nearby enemies. Crowds melt together.',apply:()=>player.explosive+=1},
+ {id:'pierce',name:'Lance Rounds',desc:'Shots punch straight through enemies and keep flying. Line them up, drop them all.',apply:()=>player.pierce+=1},
+ {id:'chain',name:'Chain Lightning',desc:'Hits arc lightning to a nearby enemy for 80% damage. Watch the purple bolt jump.',apply:()=>player.chain+=1},
+ {id:'drone',name:'Orbit Drone',desc:'A drone orbits your ship and auto-fires at the nearest enemy. Stack for a squadron.',apply:()=>player.drones+=1},
+ {id:'speed',name:'Ion Thrusters',desc:'+20% move speed with a light trail. Outrun darts, thread bullet gaps.',apply:()=>player.speed*=1.2},
+ {id:'magnet',name:'Shard Vacuum',desc:'Shards fly to you from across the corridor. Never chase pickups mid-fight again.',apply:()=>player.magnet+=170},
+ {id:'shield',name:'Aegis Shield',desc:'Blocks one hit completely and shockwaves enemy bullets away. Your get-out-of-jail card.',apply:()=>player.shield+=1},
+ {id:'dash',name:'Dash Capacitor',desc:'Dash recharges 45% faster. More i-frames, more escapes, more style.',apply:()=>player.dashCdMax*=0.55},
+ {id:'crit',name:'Crit Core',desc:'+20% crit chance. Crits deal 3x damage with a gold starburst.',apply:()=>player.crit+=0.20},
+ {id:'heal',name:'Repair Nanites',desc:'Restore 50 hull now and raise max hull by 15. Tankier for the boss.',apply:()=>{player.maxHp+=15;player.hp=Math.min(player.maxHp,player.hp+50);}},
 ];
 
 // ---- Epic spacey Euro techno: procedural WebAudio loop, no audio files ----
@@ -234,7 +234,7 @@ function offerUpgrades(){
  choices=pool.slice(0,3);
  // Fusion offer: Split + Ricochet owned -> Pinball Barrage replaces first card
  if(upgrades.split&&upgrades.ricochet&&!upgrades.pinball){
-   choices[0]={id:'pinball',name:'★ FUSION: Pinball Barrage',desc:'Shots bounce enemy-to-enemy, +damage per bounce',apply:()=>{player.ricochet+=2;player.damage*=1.25;}};
+   choices[0]={id:'pinball',name:'★ FUSION: Pinball Barrage',desc:'FUSION: shots bounce enemy-to-enemy and walls, gaining damage every bounce. Pure chaos.',apply:()=>{player.ricochet+=2;player.damage*=1.25;}};
  }
 }
 function chooseUpgrade(i){
@@ -362,6 +362,63 @@ function poly(x,y,r,n,rot,color,fill=false){
 }
 
 function ink(){ctx.strokeStyle='#0a0a18';ctx.lineWidth=2.6;ctx.lineJoin='round';}
+
+function drawUpgradeIcon(id,cx,cy){
+ ctx.save();ctx.translate(cx,cy);ctx.lineJoin='round';ctx.lineCap='round';
+ const inkC='#0a0a18';
+ if(id==='rapid'){ctx.fillStyle='#ffd166';ctx.strokeStyle=inkC;ctx.lineWidth=2.4;
+   for(const off of [-16,0,16]){ctx.beginPath();ctx.moveTo(off-5,18);ctx.lineTo(off+3,-20);ctx.lineTo(off+8,18);ctx.closePath();ctx.fill();ctx.stroke();}
+ }else if(id==='split'){ctx.strokeStyle='#7df9ff';ctx.lineWidth=4;ctx.shadowColor='#38e8ff';ctx.shadowBlur=10;
+   for(const a of [-0.5,-0.25,0,0.25,0.5]){ctx.beginPath();ctx.moveTo(0,20);ctx.lineTo(Math.sin(a)*44,20-Math.cos(a)*46);ctx.stroke();}
+   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,20,6,0,TAU);ctx.fill();
+ }else if(id==='ricochet'||id==='pinball'){ctx.strokeStyle='#ffd166';ctx.lineWidth=3.4;ctx.shadowColor='#ffd166';ctx.shadowBlur=10;
+   ctx.beginPath();ctx.moveTo(-34,20);ctx.lineTo(-8,-16);ctx.lineTo(16,10);ctx.lineTo(34,-20);ctx.stroke();
+   ctx.fillStyle='#fff';for(const [x,y] of [[-34,20],[-8,-16],[16,10],[34,-20]]){ctx.beginPath();ctx.arc(x,y,5,0,TAU);ctx.fill();}
+   ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-40,-24);ctx.lineTo(-40,24);ctx.moveTo(40,-24);ctx.lineTo(40,24);ctx.stroke();
+ }else if(id==='damage'){ctx.fillStyle='#ff7847';ctx.strokeStyle=inkC;ctx.lineWidth=2.6;ctx.shadowColor='#ff7847';ctx.shadowBlur=14;
+   ctx.beginPath();ctx.ellipse(0,0,13,26,0,0,TAU);ctx.fill();ctx.stroke();
+   ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(-4,-8,4,9,-0.3,0,TAU);ctx.fill();
+ }else if(id==='explosive'){ctx.fillStyle='#ff7847';ctx.strokeStyle=inkC;ctx.lineWidth=2.4;ctx.shadowColor='#ff7847';ctx.shadowBlur=16;
+   ctx.beginPath();for(let i=0;i<16;i++){const a=i*TAU/16,r=i%2?13:30;const x=Math.cos(a)*r,y=Math.sin(a)*r;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(0,0,11,0,TAU);ctx.fill();ctx.stroke();
+   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,5,0,TAU);ctx.fill();
+ }else if(id==='pierce'){ctx.strokeStyle='#39ff9a';ctx.lineWidth=5;ctx.shadowColor='#39ff9a';ctx.shadowBlur=12;
+   ctx.beginPath();ctx.moveTo(-36,22);ctx.lineTo(30,-24);ctx.stroke();
+   ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(40,-32);ctx.lineTo(24,-28);ctx.lineTo(32,-14);ctx.closePath();ctx.fill();
+   ctx.strokeStyle='rgba(255,92,225,.9)';ctx.lineWidth=3;
+   for(const [x,y] of [[-14,8],[4,-6]]){ctx.beginPath();ctx.arc(x,y,9,0,TAU);ctx.stroke();}
+ }else if(id==='chain'){ctx.fillStyle='#c792ff';ctx.strokeStyle=inkC;ctx.lineWidth=2.4;ctx.shadowColor='#c792ff';ctx.shadowBlur=16;
+   ctx.beginPath();ctx.moveTo(8,-30);ctx.lineTo(-14,4);ctx.lineTo(-2,4);ctx.lineTo(-10,30);ctx.lineTo(16,-6);ctx.lineTo(3,-6);ctx.closePath();ctx.fill();ctx.stroke();
+ }else if(id==='drone'){ctx.strokeStyle='rgba(57,255,154,.65)';ctx.lineWidth=2.4;ctx.setLineDash([5,5]);
+   ctx.beginPath();ctx.ellipse(0,0,36,20,-0.4,0,TAU);ctx.stroke();ctx.setLineDash([]);
+   ctx.fillStyle='#f4f6ff';ctx.strokeStyle=inkC;ctx.lineWidth=2.4;
+   ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-8,-6);ctx.lineTo(-5,0);ctx.lineTo(-8,6);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.fillStyle='#39ff9a';ctx.shadowColor='#39ff9a';ctx.shadowBlur=12;
+   ctx.beginPath();ctx.arc(26,-17,8,0,TAU);ctx.fill();ctx.stroke();
+   ctx.fillStyle='#0a0a18';ctx.beginPath();ctx.arc(28,-17,3,0,TAU);ctx.fill();
+ }else if(id==='speed'){ctx.strokeStyle='#38e8ff';ctx.lineWidth=4;ctx.shadowColor='#38e8ff';ctx.shadowBlur=10;
+   for(const [y,len] of [[-16,34],[-5,46],[6,38],[17,28]]){ctx.beginPath();ctx.moveTo(-36,y);ctx.lineTo(-36+len,y);ctx.stroke();}
+   ctx.fillStyle='#f4f6ff';ctx.strokeStyle=inkC;ctx.lineWidth=2.4;
+   ctx.beginPath();ctx.moveTo(38,0);ctx.lineTo(14,-9);ctx.lineTo(18,0);ctx.lineTo(14,9);ctx.closePath();ctx.fill();ctx.stroke();
+ }else if(id==='magnet'){ctx.strokeStyle='#ff3860';ctx.lineWidth=13;ctx.shadowColor='#ff3860';ctx.shadowBlur=12;
+   ctx.beginPath();ctx.arc(0,-2,22,Math.PI,TAU);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(-22,-2);ctx.lineTo(-22,20);ctx.moveTo(22,-2);ctx.lineTo(22,20);ctx.stroke();
+   ctx.fillStyle='#e8ecff';ctx.fillRect(-29,14,14,13);ctx.fillRect(15,14,14,13);
+   ctx.strokeStyle=inkC;ctx.lineWidth=2.2;ctx.strokeRect(-29,14,14,13);ctx.strokeRect(15,14,14,13);
+ }else if(id==='shield'){ctx.fillStyle='rgba(56,232,255,.28)';ctx.strokeStyle='#7df9ff';ctx.lineWidth=3.4;ctx.shadowColor='#38e8ff';ctx.shadowBlur=16;
+   ctx.beginPath();ctx.moveTo(0,-30);ctx.lineTo(24,-19);ctx.lineTo(24,4);ctx.quadraticCurveTo(24,24,0,32);ctx.quadraticCurveTo(-24,24,-24,4);ctx.lineTo(-24,-19);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(0,-16);ctx.lineTo(6,0);ctx.lineTo(0,16);ctx.lineTo(-6,0);ctx.closePath();ctx.fill();
+ }else if(id==='dash'){ctx.strokeStyle='#7df9ff';ctx.lineWidth=5;ctx.shadowColor='#38e8ff';ctx.shadowBlur=12;
+   for(const off of [-24,-6,12]){ctx.beginPath();ctx.moveTo(off,-20);ctx.lineTo(off+18,0);ctx.lineTo(off,20);ctx.stroke();}
+ }else if(id==='crit'){ctx.fillStyle='#ffd166';ctx.strokeStyle=inkC;ctx.lineWidth=2.4;ctx.shadowColor='#ffd166';ctx.shadowBlur=16;
+   ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*TAU/10,r=i%2?13:31;const x=Math.cos(a)*r,y=Math.sin(a)*r;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.fillStyle='#ff3860';ctx.beginPath();ctx.arc(0,0,7,0,TAU);ctx.fill();
+ }else if(id==='heal'){ctx.fillStyle='#39ff9a';ctx.strokeStyle=inkC;ctx.lineWidth=2.6;ctx.shadowColor='#39ff9a';ctx.shadowBlur=14;
+   ctx.fillRect(-9,-28,18,56);ctx.fillRect(-28,-9,56,18);
+   ctx.strokeRect(-9,-28,18,56);ctx.strokeRect(-28,-9,56,18);
+ }else{ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(0,0,20,0,TAU);ctx.fill();}
+ ctx.shadowBlur=0;ctx.restore();
+}
 function drawEnemyShip(e){
  const a=e.type==='mine'?e.t*1.4:Math.atan2(player.y-e.y,player.x-e.x);
  ctx.save();ctx.translate(e.x,e.y);ctx.rotate(a);
@@ -571,10 +628,15 @@ function draw(){
      ctx.fillStyle=u.id==='pinball'?'rgba(80,55,0,.92)':'rgba(10,25,55,.92)';
      ctx.strokeStyle=u.id==='pinball'?'#ffd166':'#38e8ff';ctx.lineWidth=3;
      ctx.beginPath();ctx.roundRect(x,y,230,230,16);ctx.fill();ctx.stroke();
-     ctx.fillStyle='#fff';ctx.font='bold 21px system-ui';
-     wrap(u.name,x+115,y+58,200,25);
-     ctx.fillStyle='#bfefff';ctx.font='17px system-ui';wrap(u.desc,x+115,y+135,195,23);
-     ctx.fillStyle='#ffd166';ctx.font='bold 18px system-ui';ctx.fillText('['+(i+1)+']',x+115,y+205);
+     // icon medallion
+     ctx.fillStyle='rgba(255,255,255,.07)';ctx.strokeStyle='rgba(125,249,255,.45)';ctx.lineWidth=2;
+     ctx.beginPath();ctx.arc(x+115,y+62,46,0,TAU);ctx.fill();ctx.stroke();
+     drawUpgradeIcon(u.id,x+115,y+62);
+     if(upgrades[u.id]){ctx.fillStyle='#ffd166';ctx.font='bold 14px system-ui';ctx.fillText('OWNED x'+upgrades[u.id],x+115,y+24);}
+     ctx.fillStyle='#fff';ctx.font='bold 20px system-ui';
+     wrap(u.name,x+115,y+132,205,24);
+     ctx.fillStyle='#bfefff';ctx.font='15px system-ui';wrap(u.desc,x+115,y+172,198,20);
+     ctx.fillStyle='#ffd166';ctx.font='bold 16px system-ui';ctx.fillText('['+(i+1)+']',x+115,y+218);
    });
  }
  if(state==='dead'||state==='win'){
