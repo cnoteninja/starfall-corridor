@@ -801,6 +801,13 @@ function renderBg(){
    if(i%3===0){c.strokeStyle='rgba(200,210,255,.5)';c.beginPath();c.moveTo(bx+bw/2,by-14);c.lineTo(bx+bw/2,by-44);c.stroke();
      c.fillStyle='rgba(255,56,96,.95)';c.beginPath();c.arc(bx+bw/2,by-46,2.6,0,TAU);c.fill();}
  }
+ // vertical neon signs (Blade Runner street kanji)
+ const signs=[['酒',34,300,'#ff2d95'],['闇市',W-58,240,'#00e5ff'],['修理',W-52,430,'#ffb347'],['星屑',40,470,'#39ff9a']];
+ for(const [txt,sx,sy,col] of signs){c.save();c.translate(sx,sy);
+   c.fillStyle='rgba(5,2,16,.85)';c.fillRect(-13,-8,26,txt.length*30+16);
+   c.strokeStyle=col;c.lineWidth=1.6;c.shadowColor=col;c.shadowBlur=12;c.strokeRect(-13,-8,26,txt.length*30+16);
+   c.fillStyle=col;c.font='bold 21px system-ui';c.textAlign='center';
+   [...txt].forEach((ch,i)=>c.fillText(ch,0,20+i*30));c.restore();}
  // haze bands
  for(let i=0;i<5;i++){const hy=70+i*118;const hg=c.createLinearGradient(0,hy,0,hy+44);
    hg.addColorStop(0,'rgba(20,8,44,0)');hg.addColorStop(0.5,`rgba(30,12,58,${0.16+i*0.03})`);hg.addColorStop(1,'rgba(20,8,44,0)');
@@ -860,7 +867,15 @@ function draw(){
  ctx.strokeStyle='rgba(255,255,255,.20)';ctx.lineWidth=2;
  for(let i=0;i<26;i++){const sx=(i*173+((performance.now()*0.55)%173))%W,sy=(i*97+performance.now()*0.9)%(H+120)-60;
    ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx,sy+34+(i%4)*14);ctx.stroke();}
- for(const s of stars){ctx.fillStyle='rgba(180,230,255,.75)';ctx.fillRect(s.x,s.y,s.s,s.s*3);}
+ for(const s of stars){const dep=s.s/2.6;
+   ctx.fillStyle=s.c||'rgba(190,235,255,.8)';ctx.globalAlpha=0.25+dep*0.75;
+   ctx.fillRect(s.x,s.y,s.s,s.s*(2+dep*5));
+   if(dep>0.75){ctx.globalAlpha*=0.5;ctx.fillRect(s.x-2,s.y+s.s*2,s.s+4,1);}}
+ ctx.globalAlpha=1;
+ // foreground embers/dust drifting past camera
+ for(let i=0;i<36;i++){const ex=(i*271+performance.now()*0.03*(1+i%3))%W,ey=(i*173+performance.now()*0.11*(1+(i%4)*0.4))%(H+30)-15;
+   ctx.fillStyle=i%5?'rgba(255,180,110,.35)':'rgba(0,229,255,.4)';
+   ctx.beginPath();ctx.arc(ex,ey,1+(i%3)*0.7,0,TAU);ctx.fill();}
  // corridor ribs
  const t=performance.now()*0.22;
  for(let y=-40;y<H+40;y+=54){const yy=y+(t%54);const half=corridorHalf(yy);
@@ -885,12 +900,22 @@ function draw(){
    ctx.fillStyle='#ffd6f6';ctx.beginPath();ctx.arc(b.x,b.y,b.r*0.55,0,TAU);ctx.fill();
    ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(b.x-b.r*0.2,b.y-b.r*0.2,b.r*0.28,0,TAU);ctx.fill();ctx.shadowBlur=0;}
  for(const e of enemies)drawEnemyShip(e);
+ // additive light: player aura + engine wash
+ if(player&&(state==='playing'||state==='boss'||state==='upgrade')){
+   ctx.save();ctx.globalCompositeOperation='lighter';
+   const lg=ctx.createRadialGradient(player.x,player.y,4,player.x,player.y,150);
+   lg.addColorStop(0,'rgba(255,90,120,.20)');lg.addColorStop(0.5,'rgba(255,45,149,.07)');lg.addColorStop(1,'rgba(0,0,0,0)');
+   ctx.fillStyle=lg;ctx.beginPath();ctx.arc(player.x,player.y,150,0,TAU);ctx.fill();
+   const ex=player.x-Math.cos(player.angle)*34,ey=player.y-Math.sin(player.angle)*34;
+   const eg=ctx.createRadialGradient(ex,ey,2,ex,ey,64);
+   eg.addColorStop(0,'rgba(140,200,255,.5)');eg.addColorStop(1,'rgba(0,0,0,0)');
+   ctx.fillStyle=eg;ctx.beginPath();ctx.arc(ex,ey,64,0,TAU);ctx.fill();ctx.restore();}
  if(boss){drawBossShip();
   ctx.fillStyle='#331';ctx.fillRect(W/2-240,24,480,12);ctx.fillStyle='#ff7847';ctx.fillRect(W/2-240,24,480*Math.max(0,boss.hp/boss.maxHp),12);
   ctx.fillStyle='#fff';ctx.font='bold 15px system-ui';ctx.textAlign='center';ctx.fillText(ZONES[(boss.zone||sector)-1].boss,W/2,18);}
  if(player&&(state==='playing'||state==='boss'||state==='upgrade')){
    if(!(player.invuln>0&&Math.floor(performance.now()/70)%2)){
-     drawHeroShip(player.x,player.y,player.angle,1);
+     drawHeroShip(player.x,player.y,player.angle,1.22);
      if(player.shield>0){ctx.save();ctx.translate(player.x,player.y);ctx.rotate(performance.now()*0.0015);
      ctx.fillStyle='rgba(56,232,255,.13)';ctx.strokeStyle='rgba(125,249,255,.9)';ctx.lineWidth=2.4;ctx.shadowColor='#38e8ff';ctx.shadowBlur=14;
      ctx.beginPath();for(let i=0;i<6;i++){const a=i*TAU/6;const x=Math.cos(a)*30,y=Math.sin(a)*30;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.closePath();ctx.fill();ctx.stroke();
@@ -967,6 +992,9 @@ function draw(){
  for(const t of [touches.move,touches.aim]){if(!t)continue;
    ctx.strokeStyle='rgba(125,249,255,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(t.ox,t.oy,52,0,TAU);ctx.stroke();
    ctx.fillStyle='rgba(125,249,255,.55)';ctx.beginPath();ctx.arc(t.x,t.y,24,0,TAU);ctx.fill();}
+ // animated film grain
+ ctx.fillStyle='rgba(255,255,255,.05)';
+ for(let i=0;i<70;i++){ctx.fillRect(Math.random()*W,Math.random()*H,1.4,1.4);}
  // HUD
  if(player&&state!=='title'){
   ctx.textAlign='left';ctx.font='bold 16px system-ui';ctx.fillStyle='#dff6ff';
