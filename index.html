@@ -420,7 +420,7 @@ function update(dt){
   if(!hit&&boss&&Math.hypot(b.x-boss.x,b.y-boss.y)<b.r+boss.r){
     const crit=Math.random()<player.crit;boss.hp-=b.dmg*(crit?(player.critMult||3):1);floaters.push({x:boss.x,y:boss.y-boss.r-8,text:(crit?'CRIT ':'')+Math.round(b.dmg*(crit?(player.critMult||3):1)*10),color:crit?'#ffd166':'#dff6ff',life:0.65,big:crit});burst(b.x,b.y,'#ffd166',6,170);hit=true;
     if(boss.hp<=0){score+=5000*multiplier;shards+=50;burst(boss.x,boss.y,'#ffffff',90,380);const bz=boss.zone;boss=null;enemies=[];ebullets=[];sfxBossDown();
-    if(bz>=8){state='win';}else{sector=bz+1;sectorKills=0;zoneTime=0;sectorGoal=ZONES[sector-1].goal;nextUpgradeAt=30;state='upgrade';offerUpgrades();sectorCardT=2.4;}}
+    if(bz>=1){state='win';}else{sector=bz+1;sectorKills=0;zoneTime=0;sectorGoal=ZONES[sector-1].goal;nextUpgradeAt=30;state='upgrade';offerUpgrades();sectorCardT=2.4;}}
   }
   if(hit)bullets.splice(i,1);
  }
@@ -915,7 +915,7 @@ function draw(){
    const tg=ctx.createLinearGradient(0,170,0,224);tg.addColorStop(0,'#ffffff');tg.addColorStop(0.55,'#ffd166');tg.addColorStop(1,'#ff7847');
    ctx.fillStyle=tg;ctx.fillText('STARFALL CORRIDOR',W/2,214);ctx.shadowBlur=0;
    ctx.fillStyle='#7df9ff';ctx.font='bold 21px system-ui';ctx.fillText('ス タ ー フ ォ ー ル 回 廊',W/2,248);
-   ctx.fillStyle='#ff5ce1';ctx.font='bold 20px system-ui';ctx.fillText('8 zones · weapons + passives · evolutions · themed Gatekeepers',W/2,280);
+   ctx.fillStyle='#ff5ce1';ctx.font='bold 20px system-ui';ctx.fillText('DEMO · Asteroid Belt · weapons + passives · evolutions',W/2,280);
    ctx.fillStyle='#dff6ff';ctx.font='18px system-ui';
    ctx.fillText('PC: WASD + mouse · Controller: twin sticks, A dash, Y autofire · Phone: two thumbs',W/2,330);
    ctx.fillText('Chain kills to raise your multiplier. Getting hit resets it.',W/2,360);
@@ -961,7 +961,7 @@ function draw(){
    ctx.fillStyle='#ffd166';ctx.font='italic 900 54px system-ui';ctx.textAlign='center';
    ctx.strokeStyle='#0a0a18';ctx.lineWidth=7;ctx.strokeText(ZONES[sector-1].name,W/2,H/2+6);ctx.fillText(ZONES[sector-1].name,W/2,H/2+6);
    ctx.fillStyle='#7df9ff';ctx.font='bold 20px system-ui';
-   ctx.fillText(ZONES[sector-1].jp+' — ZONE '+sector+' OF 8',W/2,H/2+44);
+   ctx.fillText(ZONES[sector-1].jp+' — DEMO ZONE',W/2,H/2+44);
    ctx.globalAlpha=1;}
  if(warningT>0){
    const blink=Math.floor(performance.now()/220)%2;
