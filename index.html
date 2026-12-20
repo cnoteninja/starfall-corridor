@@ -538,79 +538,96 @@ function drawUpgradeIcon(id,cx,cy){
 }
 
 function drawHeroShip(x,y,angle,scale=1){
- ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(scale,scale);ctx.lineJoin='round';
- // blue-white exhaust plume (Outlaw Star style)
- const pl=34+Math.random()*16;
- ctx.fillStyle='rgba(140,190,255,.75)';
- ctx.beginPath();ctx.moveTo(-16,-7);ctx.lineTo(-16-pl,-13);ctx.lineTo(-26-pl*0.6,-3);ctx.lineTo(-18-pl,0);
- ctx.lineTo(-26-pl*0.6,3);ctx.lineTo(-16-pl,13);ctx.lineTo(-16,7);ctx.closePath();ctx.fill();
- ctx.fillStyle='rgba(255,255,255,.95)';
- ctx.beginPath();ctx.moveTo(-16,-4.4);ctx.lineTo(-16-pl*0.72,0);ctx.lineTo(-16,4.4);ctx.closePath();ctx.fill();
- // side pods with gold spikes
+ ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(scale,scale);ctx.lineJoin='round';ctx.lineCap='round';
+ const INK='#10131f';
+ const white=(h)=>{const g=ctx.createLinearGradient(0,-h,0,h);
+   g.addColorStop(0,'#ffffff');g.addColorStop(0.42,'#e8ecf4');g.addColorStop(0.78,'#aeb8cc');g.addColorStop(1,'#6d7890');return g;};
+ const panel=(pts)=>{ctx.strokeStyle='rgba(24,30,48,.55)';ctx.lineWidth=1;ctx.beginPath();
+   pts.forEach((pt,i)=>i?ctx.lineTo(pt[0],pt[1]):ctx.moveTo(pt[0],pt[1]));ctx.stroke();};
+ const rivets=(x0,y0,x1,y1,n)=>{ctx.fillStyle='rgba(24,30,48,.6)';
+   for(let i=0;i<n;i++){const t=n===1?0:i/(n-1);ctx.beginPath();ctx.arc(x0+(x1-x0)*t,y0+(y1-y0)*t,0.85,0,TAU);ctx.fill();}};
+ // exhaust plumes from twin booms
+ for(const side of[-1,1]){const pl=30+Math.random()*14;
+   const eg=ctx.createLinearGradient(-34,0,-34-pl,0);
+   eg.addColorStop(0,'rgba(190,225,255,.95)');eg.addColorStop(0.4,'rgba(90,160,255,.55)');eg.addColorStop(1,'rgba(60,90,255,0)');
+   ctx.fillStyle=eg;ctx.beginPath();ctx.moveTo(-33,side*13-3.4);ctx.lineTo(-34-pl,side*13);ctx.lineTo(-33,side*13+3.4);ctx.closePath();ctx.fill();}
+ // ---- twin booms (the reference ship's signature) ----
  for(const side of[-1,1]){
-   ctx.fillStyle='#8a1020';ctx.strokeStyle='#0a0a18';ctx.lineWidth=2.4;
-   ctx.beginPath();ctx.moveTo(-2,side*8);ctx.lineTo(-14,side*19);ctx.lineTo(-6,side*20);ctx.lineTo(4,side*10);ctx.closePath();ctx.fill();ctx.stroke();
-   ctx.fillStyle='#d90429';ctx.beginPath();ctx.ellipse(-8,side*20,13,5.4,side*0.18,0,TAU);ctx.fill();ctx.stroke();
-   ctx.fillStyle='#ffd166';ctx.beginPath();ctx.ellipse(2,side*19,4.6,4,0,0,TAU);ctx.fill();ctx.stroke();
-   ctx.strokeStyle='#b8860b';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(-19,side*22);ctx.lineTo(-34,side*27);ctx.stroke();
-   ctx.fillStyle='#3a6ea5';ctx.beginPath();ctx.ellipse(-4,side*20,5,2.2,side*0.18,0,TAU);ctx.fill();
+   const by=side*13;
+   ctx.fillStyle=white(7);ctx.strokeStyle=INK;ctx.lineWidth=2.2;
+   ctx.beginPath();ctx.moveTo(44,by-side*1.5);ctx.lineTo(30,by-side*4.6);ctx.lineTo(-16,by-side*5.6);
+   ctx.lineTo(-33,by-side*3.4);ctx.lineTo(-33,by+side*3.4);ctx.lineTo(-14,by+side*5.2);
+   ctx.lineTo(30,by+side*4.2);ctx.lineTo(44,by+side*1.5);ctx.closePath();ctx.fill();ctx.stroke();
+   // red nose tip
+   ctx.fillStyle='#d81f36';ctx.beginPath();ctx.moveTo(44,by-side*1.5);ctx.lineTo(35,by-side*3.9);
+   ctx.lineTo(35,by+side*3.7);ctx.lineTo(44,by+side*1.5);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.fillStyle='rgba(255,255,255,.75)';ctx.fillRect(36.5,by-side*3.4,2,side*6.4>0?6.4:-6.4);
+   // black cheatline + panel breaks
+   ctx.strokeStyle='#141824';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(34,by);ctx.lineTo(-24,by);ctx.stroke();
+   panel([[18,by-side*5],[18,by+side*4.6]]);panel([[-2,by-side*5.4],[-2,by+side*5]]);
+   panel([[-22,by-side*4.4],[-22,by+side*4.2]]);
+   panel([[28,by-side*4.4],[8,by-side*1.2]]);panel([[8,by+side*4.8],[26,by+side*1.4]]);
+   rivets(30,by-side*3.4,-26,by-side*3.8,9);rivets(30,by+side*3.2,-26,by+side*3.6,9);
+   // intake vent slats
+   ctx.fillStyle='#1a2030';ctx.fillRect(-14,by-3,10,6);ctx.strokeRect(-14,by-3,10,6);
+   ctx.strokeStyle='rgba(160,190,230,.7)';ctx.lineWidth=1;
+   for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(-12+i*2.6,by-2.4);ctx.lineTo(-12+i*2.6,by+2.4);ctx.stroke();}
+   // engine block + nozzle
+   ctx.fillStyle='#39415a';ctx.fillRect(-33,by-4.4,7,8.8);ctx.strokeRect(-33,by-4.4,7,8.8);
+   ctx.fillStyle='#0c0f1a';ctx.beginPath();ctx.ellipse(-33,by,2.2,3.6,0,0,TAU);ctx.fill();
+   ctx.fillStyle='rgba(140,200,255,.9)';ctx.beginPath();ctx.ellipse(-33.6,by,1.2,2.2,0,0,TAU);ctx.fill();
+   // tail fin with red flash
+   ctx.fillStyle=white(6);ctx.strokeStyle=INK;ctx.lineWidth=2;
+   ctx.beginPath();ctx.moveTo(-24,by+side*4);ctx.lineTo(-34,by+side*13);ctx.lineTo(-27,by+side*13.6);ctx.lineTo(-17,by+side*5);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.fillStyle='#d81f36';ctx.beginPath();ctx.moveTo(-31,by+side*10.4);ctx.lineTo(-34,by+side*13);ctx.lineTo(-27,by+side*13.6);ctx.lineTo(-25.4,by+side*11);ctx.closePath();ctx.fill();
  }
- // main hull: long red, black bands
- const hg=ctx.createLinearGradient(0,-9,0,9);hg.addColorStop(0,'#ff3355');hg.addColorStop(0.5,'#d90429');hg.addColorStop(1,'#7a0a1e');
- ctx.fillStyle=hg;ctx.strokeStyle='#0a0a18';ctx.lineWidth=2.6;ctx.shadowColor='rgba(255,51,85,.65)';ctx.shadowBlur=10;
- ctx.beginPath();ctx.moveTo(36,0);ctx.lineTo(18,-4.6);ctx.lineTo(2,-7.4);ctx.lineTo(-10,-8.6);ctx.lineTo(-17,-5);
- ctx.lineTo(-17,5);ctx.lineTo(-10,8.6);ctx.lineTo(2,7.4);ctx.lineTo(18,4.6);ctx.closePath();ctx.fill();ctx.stroke();ctx.shadowBlur=0;
- ctx.fillStyle='#14141f';
- for(const bx of[-6,4]){ctx.beginPath();ctx.moveTo(bx,-8.2);ctx.lineTo(bx+6,-7.8);ctx.lineTo(bx+6,7.8);ctx.lineTo(bx,8.2);ctx.closePath();ctx.fill();}
- // EVA-style shoulder pylons + neon trim
+ // ---- center fuselage ----
+ ctx.fillStyle=white(10);ctx.strokeStyle=INK;ctx.lineWidth=2.4;
+ ctx.shadowColor='rgba(160,200,255,.45)';ctx.shadowBlur=12;
+ ctx.beginPath();ctx.moveTo(30,0);ctx.lineTo(16,-6.4);ctx.lineTo(-2,-8.6);ctx.lineTo(-20,-7);
+ ctx.lineTo(-28,-3.4);ctx.lineTo(-28,3.4);ctx.lineTo(-20,7);ctx.lineTo(-2,8.6);ctx.lineTo(16,6.4);
+ ctx.closePath();ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+ // dorsal spine / avionics hump
+ ctx.fillStyle=white(5);ctx.beginPath();ctx.moveTo(8,-4.6);ctx.lineTo(-8,-5.6);ctx.lineTo(-18,-3);ctx.lineTo(-18,3);
+ ctx.lineTo(-8,5.6);ctx.lineTo(8,4.6);ctx.lineTo(14,0);ctx.closePath();ctx.fill();ctx.stroke();
+ panel([[6,-4.8],[6,4.8]]);panel([[-6,-5.4],[-6,5.4]]);panel([[-16,-3.6],[-16,3.6]]);
+ rivets(12,-5.8,-24,-6.4,8);rivets(12,5.8,-24,6.4,8);
+ // canopy: dark glass, framed, specular streak
+ const cg=ctx.createLinearGradient(20,-4,4,4);cg.addColorStop(0,'#9fd8ff');cg.addColorStop(0.35,'#1c3d5e');cg.addColorStop(1,'#060b18');
+ ctx.fillStyle=cg;ctx.strokeStyle=INK;ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(26,0);ctx.lineTo(17,-3.8);ctx.lineTo(8,-3.4);ctx.lineTo(6,0);ctx.lineTo(8,3.4);ctx.lineTo(17,3.8);
+ ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.strokeStyle='rgba(230,248,255,.9)';ctx.lineWidth=1.6;
+ ctx.beginPath();ctx.moveTo(22,-1.6);ctx.lineTo(13,-2.4);ctx.stroke();
+ ctx.strokeStyle='rgba(16,19,31,.8)';ctx.lineWidth=1.2;
+ ctx.beginPath();ctx.moveTo(15,-3.7);ctx.lineTo(15,3.7);ctx.stroke();
+ // nose probe + pitot
+ ctx.strokeStyle='#39415a';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(30,0);ctx.lineTo(40,0);ctx.stroke();
+ ctx.fillStyle='#d81f36';ctx.beginPath();ctx.arc(40,0,1.5,0,TAU);ctx.fill();
+ // red fuselage flashes + rescue markings
  for(const side of[-1,1]){
-   ctx.fillStyle='#1a1a2e';ctx.strokeStyle='#0a0a18';ctx.lineWidth=2.2;
-   ctx.beginPath();ctx.moveTo(6,side*7);ctx.lineTo(-2,side*17);ctx.lineTo(-10,side*16);ctx.lineTo(-6,side*7);ctx.closePath();ctx.fill();ctx.stroke();
-   ctx.fillStyle='#ff2d95';ctx.shadowColor='#ff2d95';ctx.shadowBlur=9;ctx.fillRect(-4,side*15.4-(side>0?0:2),7,2);ctx.shadowBlur=0;
-   ctx.strokeStyle='rgba(0,229,255,.85)';ctx.lineWidth=1.5;ctx.shadowColor='#00e5ff';ctx.shadowBlur=7;
-   ctx.beginPath();ctx.moveTo(30,side*1.8);ctx.lineTo(8,side*6.4);ctx.lineTo(-12,side*7.6);ctx.stroke();ctx.shadowBlur=0;}
- // gold engine ring
- ctx.fillStyle='#c99700';ctx.strokeStyle='#0a0a18';ctx.lineWidth=2.2;
- ctx.beginPath();ctx.ellipse(-17,0,5.4,8.6,0,0,TAU);ctx.fill();ctx.stroke();
- ctx.fillStyle='#ffd166';ctx.beginPath();ctx.ellipse(-18.4,0,3,5.6,0,0,TAU);ctx.fill();
- ctx.fillStyle='#fff3c4';ctx.beginPath();ctx.ellipse(-19,0,1.6,3.2,0,0,TAU);ctx.fill();
- // canopy + nose detail
- ctx.fillStyle='#38e8ff';ctx.strokeStyle='#0a0a18';ctx.lineWidth=1.8;
- ctx.beginPath();ctx.ellipse(20,0,6.4,3.4,0,0,TAU);ctx.fill();ctx.stroke();
- ctx.fillStyle='rgba(255,255,255,.92)';ctx.beginPath();ctx.ellipse(22,-1.2,2.4,1.1,-0.4,0,TAU);ctx.fill();
- ctx.strokeStyle='#0a0a18';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(28,-2.6);ctx.lineTo(28,2.6);ctx.stroke();
- panelLines([[12,-5.4,12,5.4],[-12,-7,-12,7],[18,-4.2,-14,-7.6],[18,4.2,-14,7.6]],'rgba(10,10,24,.4)');
- rivets(-14,6.6,14,5.2,7);rivets(-14,-6.6,14,-5.2,7);
- hatch(-4,7.8,14,4,1,'rgba(10,10,24,.3)');
- ctx.fillStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.ellipse(8,-5.6,9,1.7,-0.06,0,TAU);ctx.fill();
+   ctx.fillStyle='#d81f36';ctx.beginPath();ctx.moveTo(-4,side*8.4);ctx.lineTo(6,side*7.6);ctx.lineTo(2,side*4.8);ctx.lineTo(-8,side*5.6);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.fillStyle='#141824';ctx.font='900 5.5px system-ui';ctx.textAlign='center';
+   ctx.fillText('07',-13,side*6.4+1.8);
+   ctx.fillStyle='rgba(216,31,54,.9)';ctx.fillRect(-24,side*5.2-0.8,6,1.6);}
+ // wing root fairings connecting booms
+ for(const side of[-1,1]){ctx.fillStyle=white(6);ctx.strokeStyle=INK;ctx.lineWidth=2;
+   ctx.beginPath();ctx.moveTo(10,side*6);ctx.lineTo(-6,side*12.4);ctx.lineTo(-20,side*12);ctx.lineTo(-16,side*6.4);ctx.closePath();ctx.fill();ctx.stroke();
+   panel([[2,side*7.4],[-10,side*11.8]]);rivets(6,side*7,-16,side*11.4,6);}
+ // nav lights
+ const blink=Math.floor(performance.now()/420)%2;
+ ctx.fillStyle=blink?'#ff3860':'#5c1224';ctx.shadowColor='#ff3860';ctx.shadowBlur=blink?10:0;
+ ctx.beginPath();ctx.arc(-30,-25.6,2,0,TAU);ctx.fill();
+ ctx.fillStyle=blink?'#123a24':'#39ff9a';ctx.shadowColor='#39ff9a';ctx.shadowBlur=blink?0:10;
+ ctx.beginPath();ctx.arc(-30,25.6,2,0,TAU);ctx.fill();ctx.shadowBlur=0;
  ctx.restore();
 }
-
-function rivets(x1,y1,x2,y2,n,color='#ffd166'){
- ctx.fillStyle=color;
- for(let i=0;i<n;i++){const t=n===1?0:i/(n-1);
-   ctx.beginPath();ctx.arc(x1+(x2-x1)*t,y1+(y2-y1)*t,1.15,0,TAU);ctx.fill();}
-}
-function panelLines(pts,color='rgba(10,10,24,.45)'){
- ctx.strokeStyle=color;ctx.lineWidth=1.3;ctx.beginPath();
- for(const [x1,y1,x2,y2] of pts){ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);}
- ctx.stroke();
-}
-function hatch(x,y,w,n,side=1,color='rgba(10,10,24,.35)'){
- ctx.strokeStyle=color;ctx.lineWidth=1.2;ctx.beginPath();
- for(let i=0;i<n;i++){ctx.moveTo(x+i*4,y);ctx.lineTo(x+i*4-3,y+side*5);}
- ctx.stroke();
-}
-function sailDetail(x,y,w,h,side){
- ctx.strokeStyle='rgba(94,58,20,.5)';ctx.lineWidth=1.2;ctx.beginPath();
- for(let i=1;i<=3;i++){const t=i/4;
-   ctx.moveTo(x-w*t*0.25,y+side*h*t*0.22);
-   ctx.quadraticCurveTo(x-w*t*0.62,y+side*h*t*0.6,x-w*t,y+side*h*t);}
- ctx.stroke();
- ctx.strokeStyle='rgba(94,58,20,.65)';ctx.beginPath();
- ctx.moveTo(x-w*0.45,y+side*h*0.42);ctx.lineTo(x-w*0.38,y+side*h*0.55);
- ctx.moveTo(x-w*0.7,y+side*h*0.68);ctx.lineTo(x-w*0.62,y+side*h*0.8);ctx.stroke();
-}
+function panelLines(lines,col='rgba(10,10,24,.5)'){ctx.strokeStyle=col;ctx.lineWidth=1;
+ for(const [x0,y0,x1,y1] of lines){ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();}}
+function rivets(x0,y0,x1,y1,n,col='rgba(10,10,24,.55)'){ctx.fillStyle=col;
+ for(let i=0;i<n;i++){const t=n===1?0:i/(n-1);ctx.beginPath();ctx.arc(x0+(x1-x0)*t,y0+(y1-y0)*t,0.9,0,TAU);ctx.fill();}}
+function hatch(x,y,w,h,dir=1){ctx.strokeStyle='rgba(10,10,24,.4)';ctx.lineWidth=1;
+ for(let i=0;i<w;i+=4){ctx.beginPath();ctx.moveTo(x+i,y);ctx.lineTo(x+i+dir*h,y+h);ctx.stroke();}}
 function drawSkull(x,y,sc){
  ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);
  ctx.fillStyle='#f4ead5';ctx.strokeStyle='#0a0a18';ctx.lineWidth=1.6;
@@ -724,6 +741,31 @@ function drawEnemyShip(e){
  else if(e.type==='weaver'){panelLines([[-10,-7,-10,7],[2,-8,2,8],[-17,0,16,0]]);rivets(-15,6,10,6,6);hatch(-6,7.6,14,4,1);}
  else if(e.type==='bulwark'){panelLines([[-24,-17,-24,17],[12,-13,12,13],[-30,0,36,0]]);rivets(-28,12.4,24,12.4,9);rivets(-28,-12.4,24,-12.4,9);hatch(-14,16,24,6,1);}
  else{panelLines([[-9,-9,9,9],[-9,9,9,-9]],'rgba(10,10,24,.45)');rivets(-8,-11,8,-11,5);}
+ // ---- detail pass: panel lines, rivets, markings (reference-level greeble) ----
+ if(e.type!=='mine'){
+   ctx.strokeStyle='rgba(10,12,24,.5)';ctx.lineWidth=1;
+   const R=e.r;
+   ctx.beginPath();ctx.moveTo(R*0.7,-R*0.34);ctx.lineTo(-R*0.8,-R*0.4);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(R*0.7,R*0.34);ctx.lineTo(-R*0.8,R*0.4);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(R*0.25,-R*0.52);ctx.lineTo(R*0.25,R*0.52);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(-R*0.35,-R*0.55);ctx.lineTo(-R*0.35,R*0.55);ctx.stroke();
+   ctx.fillStyle='rgba(10,12,24,.55)';
+   for(let i=0;i<7;i++){const rx=R*0.65-i*R*0.21;
+     ctx.beginPath();ctx.arc(rx,-R*0.3,0.9,0,TAU);ctx.fill();
+     ctx.beginPath();ctx.arc(rx,R*0.3,0.9,0,TAU);ctx.fill();}
+   // intake vent
+   ctx.fillStyle='#141824';ctx.fillRect(-R*0.62,-R*0.2,R*0.34,R*0.4);
+   ctx.strokeStyle='rgba(170,200,240,.65)';
+   for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(-R*0.56+i*R*0.11,-R*0.16);ctx.lineTo(-R*0.56+i*R*0.11,R*0.16);ctx.stroke();}
+   // hull number + warning stripe
+   ctx.fillStyle='rgba(240,244,255,.85)';ctx.font='900 '+Math.max(6,R*0.34)+'px system-ui';ctx.textAlign='center';
+   ctx.fillText(String(11+V*17),-R*0.05,-R*0.42);
+   ctx.fillStyle='#e8b400';ctx.fillRect(R*0.42,R*0.4,R*0.3,2.4);
+   ctx.fillStyle='#141824';for(let i=0;i<3;i++)ctx.fillRect(R*0.44+i*R*0.1,R*0.4,2.2,2.4);
+   // canopy specular
+   ctx.strokeStyle='rgba(235,250,255,.85)';ctx.lineWidth=1.4;
+   ctx.beginPath();ctx.moveTo(R*0.55,-R*0.12);ctx.lineTo(R*0.3,-R*0.2);ctx.stroke();
+ }
  ctx.shadowBlur=0;ctx.restore();
  if(e.flash>0)poly(e.x,e.y,e.r+3,12,e.t*4,'#ffffff');
 }
