@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Starfall Corridor — Prototype</title>
+<title>Starfall Corridor — Demo</title>
+<meta name="description" content="Starfall Corridor: a dystopian space-anime twin-stick roguelite. Survive the Asteroid Belt, evolve your weapons, kill the Gatekeeper.">
+<meta property="og:title" content="Starfall Corridor">
+<meta property="og:description" content="90s space-anime twin-stick roguelite demo. Ball x Pit-style evolutions, Evangelion dread, one very mean Boulder King.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23050210'/%3E%3Cpath d='M16 3 L20 14 L29 16 L20 18 L16 29 L12 18 L3 16 L12 14 Z' fill='%23ffd166'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23ff3860'/%3E%3C/svg%3E">
 <style>
   html,body{margin:0;height:100%;background:#030208;color:#dff6ff;font-family:system-ui,Segoe UI,Arial,sans-serif;overflow:hidden}
   #wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
@@ -36,7 +40,7 @@ const ZONES=[
  {name:'DEAD STAR',jp:'死 星',goal:460,boss:'VOID REAPER',tint:'rgba(70,40,140,.20)',accent:'#c792ff'},
  {name:'GATEKEEPER DOOR',jp:'門 番 の 扉',goal:500,boss:'THE GATEKEEPER',tint:'rgba(160,20,40,.18)',accent:'#ff3860'}];
 let sector=1, sectorKills=0, sectorGoal=320, nextUpgradeAt=25, zoneTime=0, score=0, shards=0, multiplier=1, multTimer=0, spawnTimer=0, boss=null, choices=[];
-let runKills=0, runTime=0, hurtFlash=0, quality=1, fpsAcc=0, fpsN=0, fpsT=0, shakeOn=localStorage.getItem('starfallShake')!=='0', hintStep=0, hintT=0;
+let runKills=0, runTime=0, hurtFlash=0, quality=1, fpsAcc=0, fpsN=0, fpsT=0, streak=0, streakT=0, bestChain=0, evoCount=0, afterimages=[], dmgDealt=0, shakeOn=localStorage.getItem('starfallShake')!=='0', hintStep=0, hintT=0;
 let bestScore=+(localStorage.getItem('starfallBest')||0), bestKills=+(localStorage.getItem('starfallBestKills')||0);
 let upgrades={}, autofire=false, floaters=[], effects=[], hitstop=0, banner=null, warningT=0, sectorCardT=0;
 const UPGRADES=[
@@ -244,7 +248,7 @@ document.getElementById('musicBtn').addEventListener('click',e=>{e.stopPropagati
 function reset(){
  player={x:W/2,y:H-110,vx:0,vy:0,r:14,hp:100,maxHp:100,speed:285,fireRate:8,fireTimer:0,damage:1.25,projectiles:1,ricochet:0,magnet:70,shield:0,crit:0.05,bulletR:4,explosive:0,pierce:0,chain:0,drones:0,critMult:3,stormNova:0,droneSplit:0,droneTimer:0,dashCd:0,dashCdMax:1.6,seekers:0,gravity:0,tesla:0,seekerTimer:0,gravityTimer:0,teslaTimer:0,dashTime:0,invuln:0,angle:-Math.PI/2};
  bullets=[];ebullets=[];enemies=[];particles=[];pickups=[];floaters=[];effects=[];hitstop=0;banner=null;boss=null;choices=[];
- sector=1;sectorKills=0;sectorGoal=ZONES[0].goal;nextUpgradeAt=30;score=0;shards=0;runKills=0;runTime=0;hurtFlash=0;multiplier=1;multTimer=0;spawnTimer=0;upgrades={};
+ sector=1;sectorKills=0;sectorGoal=ZONES[0].goal;nextUpgradeAt=30;score=0;shards=0;runKills=0;runTime=0;hurtFlash=0;streak=0;bestChain=0;evoCount=0;dmgDealt=0;afterimages=[];multiplier=1;multTimer=0;spawnTimer=0;upgrades={};
  stars=Array.from({length:130},()=>({x:Math.random()*W,y:Math.random()*H,s:Math.random()*2+0.4,v:40+Math.random()*140}));
  state='playing';sectorCardT=2.2;warningT=0;
 }
@@ -283,7 +287,9 @@ function damagePlayer(amount){
  burst(player.x,player.y,'#ff3860',20,240);
  if(player.hp<=0){state='dead';burst(player.x,player.y,'#ffffff',70,340);}
 }
-function killEnemy(e){runKills++;
+function killEnemy(e){runKills++;streak++;streakT=3;bestChain=Math.max(bestChain,streak);
+ const streakNames={25:'RAMPAGE',50:'MASSACRE',100:'UNSTOPPABLE',150:'GATEKEEPER BAIT',200:'CORRIDOR LEGEND'};
+ if(streakNames[streak])banner={text:streakNames[streak]+'  x'+streak,t:1.8};
  const big=e.type==='bulwark';
   sfxExplode(big);
   // layered kill: white flash, fireball, shockwave ring, debris, sparks
@@ -335,7 +341,7 @@ function offerUpgrades(){
 function chooseUpgrade(i){
  const u=choices[i];if(!u)return;
  u.apply();upgrades[u.id]=(upgrades[u.id]||0)+1;choices=[];
- banner={text:u.name.toUpperCase(),t:1.6};burst(player.x,player.y,'#ffd166',46,320);burst(player.x,player.y,'#7df9ff',30,220);shake=Math.max(shake,shakeOn?(5):0);
+ if(u.cat==='EVOLUTION')evoCount++;banner={text:u.name.toUpperCase(),t:1.6};burst(player.x,player.y,'#ffd166',46,320);burst(player.x,player.y,'#7df9ff',30,220);shake=Math.max(shake,shakeOn?(5):0);
  if(AC&&musicOn){[523.25,659.25,783.99,1046.5].forEach((f,i)=>{tone(f,AC.currentTime+i*0.08,0.42,'sawtooth',0.05);tone(f*1.5,AC.currentTime+i*0.08,0.42,'triangle',0.04);});}
  state='playing';
 }
@@ -389,8 +395,10 @@ function update(dt){
        effects.push({type:'beam',x:dxp,y:dyp,x2:dxp+Math.cos(a)*78,y2:dyp+Math.sin(a)*78,life:0.14,max:0.14,color:'#39ff9a'});for(const off of(player.droneSplit?[-0.14,0,0.14]:[0]))bullets.push({x:dxp,y:dyp,vx:Math.cos(a+off)*700,vy:Math.sin(a+off)*700,r:3.4,dmg:player.damage*0.95,bounces:0,pierce:0,life:1,hitSet:new Set()});}}}
  if(player.dashTime>0)effects.push({type:'ghost',x:player.x,y:player.y,angle:player.angle,life:0.28,max:0.28,color:'#7df9ff'});
  if(upgrades.speed&&Math.random()<0.7)particles.push({x:player.x,y:player.y+10,vx:(Math.random()-0.5)*30,vy:90,life:0.4,max:0.4,color:'#38e8ff',r:2.4});
- if(multTimer>0){multTimer-=dt;if(multTimer<=0)multiplier=1;}
- if(state==='playing'||state==='boss'){runTime+=dt;} if(state==='playing'){zoneTime+=dt;if(zoneTime>=300)spawnBoss();}
+ if(multTimer>0){multTimer-=dt;if(multTimer<=0)multiplier=1;} if(streakT>0){streakT-=dt;if(streakT<=0)streak=0;}
+ if(state==='playing'||state==='boss'){runTime+=dt;
+   if(player&&player.dashTime>0)afterimages.push({x:player.x,y:player.y,angle:player.angle,life:0.32});
+   for(let i=afterimages.length-1;i>=0;i--){afterimages[i].life-=dt;if(afterimages[i].life<=0)afterimages.splice(i,1);}} if(state==='playing'){zoneTime+=dt;if(zoneTime>=300)spawnBoss();}
  // spawning
  if(state==='playing'){spawnTimer-=dt;if(spawnTimer<=0){if(enemies.length<Math.floor(48*quality)+12){spawnEnemy();spawnEnemy();if(Math.random()<0.45+sector*0.08)spawnEnemy();if(sector>=3&&Math.random()<0.4)spawnEnemy();}spawnTimer=Math.max(0.16,0.52-sector*0.06);}}
  // bullets
@@ -489,7 +497,8 @@ function update(dt){
   if(b.x<-30||b.x>W+30||b.y<-30||b.y>H+30)ebullets.splice(i,1);}
  for(let i=pickups.length-1;i>=0;i--){const p=pickups[i];if(!p)continue;const d=Math.hypot(player.x-p.x,player.y-p.y);
   if(d<player.magnet){p.x+=(player.x-p.x)*8*dt;p.y+=(player.y-p.y)*8*dt;if(player.magnet>150&&Math.random()<0.5)particles.push({x:p.x,y:p.y,vx:(player.x-p.x)*2,vy:(player.y-p.y)*2,life:0.18,max:0.18,color:'#ffd166',r:1.6});}else{p.x+=p.vx*dt;p.y+=p.vy*dt;}
-  if(d<(p.reactor?34:24)){sfxPickup();pickups.splice(i,1);if(p.reactor){reactorMode=true;banner={text:'FUSION REACTOR',t:1.8};offerUpgrades();}else{shards+=2;score+=25*multiplier;}}else if(p.y>H+20)pickups.splice(i,1);}
+  if(d<(p.reactor?34:24)){sfxPickup();pickups.splice(i,1);if(p.reactor){reactorMode=true;banner={text:'FUSION REACTOR',t:1.8};offerUpgrades();}else{shards+=2;score+=25*multiplier;}}else if(p.y>H+20)pickups.splice(i,1);
+  if(player&&d<player.magnet&&d>26&&Math.random()<0.5)particles.push({x:p.x,y:p.y,vx:(player.x-p.x)*2.2,vy:(player.y-p.y)*2.2,life:0.22,max:0.22,color:'#ffd166',r:1.8});}
  shake=Math.max(0,shake-40*dt);
 }
 function poly(x,y,r,n,rot,color,fill=false){
@@ -1106,6 +1115,7 @@ function draw(){
   ctx.fillStyle='#fff';ctx.font='bold 15px system-ui';ctx.textAlign='center';ctx.fillText(ZONES[(boss.zone||sector)-1].boss,W/2,18);}
  if(player&&(state==='playing'||state==='boss'||state==='upgrade')){
    if(!(player.invuln>0&&Math.floor(performance.now()/70)%2)){
+     for(const ai of afterimages){ctx.save();ctx.globalAlpha=ai.life*1.6;drawHeroShip(ai.x,ai.y,ai.angle,0.8);ctx.restore();}
      drawHeroShip(player.x,player.y,player.angle,0.8);
      if(player.ion>0&&(state==='playing'||state==='boss')){
        const bw=10+player.ion*9, bl=560;
@@ -1251,6 +1261,8 @@ function draw(){
    ctx.fillText('Survive the belt: 320 kills summons the Gatekeeper. Kill it to clear the demo.',W/2,352);
    ctx.font='15px system-ui';ctx.fillStyle='rgba(210,235,255,.85)';
    ctx.fillText('Every 25 kills: pick a power (max LV3, 4 weapons + 4 passives). Mini-bosses drop Fusion Reactors — evolve LV3 pairs.',W/2,378);
+   const seedParam=new URLSearchParams(location.search).get('seed');
+   if(seedParam){ctx.fillStyle='#c9a7ff';ctx.font='bold 14px system-ui';ctx.fillText('CHALLENGE SEED '+seedParam,W/2,404);}
    if(bestScore>0){ctx.fillStyle='#ffd166';ctx.font='bold 16px system-ui';ctx.fillText('BEST  '+bestScore.toLocaleString()+'   ·   '+bestKills+' kills',W/2,404);}
    const ft=(performance.now()*0.00011)%1.35,fx=-140+ft*(W+280),fy=402+Math.sin(performance.now()*0.0022)*9;
    drawHeroShip(fx,fy,0,1.55);
@@ -1304,10 +1316,14 @@ function draw(){
     else if(hints.length){ctx.fillStyle='#c9a7ff';ctx.fillText('◇ '+hints[0],lx+18,ly+158);}
     else{ctx.fillStyle='#8fb8d8';ctx.fillText('◇ Max two paired powers to LV3, then evolve them with a Fusion Reactor.',lx+18,ly+158);}
     ctx.textAlign='center';}
-   choices.forEach((u,i)=>{const x=110+i*270,y=292;
+   choices.forEach((u,i)=>{const x=110+i*270;let y=292;
+     const hov=mouse.x>x&&mouse.x<x+230&&mouse.y>292&&mouse.y<522;
+     if(hov)y-=10;
      ctx.fillStyle=u.cat==='EVOLUTION'?'rgba(80,55,0,.94)':u.cat==='PASSIVE'?'rgba(14,46,34,.92)':'rgba(10,25,55,.92)';
      ctx.strokeStyle=u.cat==='EVOLUTION'?'#ffd166':u.cat==='PASSIVE'?'#39ff9a':'#38e8ff';ctx.lineWidth=3;
-     ctx.beginPath();ctx.roundRect(x,y,230,230,16);ctx.fill();ctx.stroke();
+     ctx.beginPath();ctx.roundRect(x,y,230,230,16);ctx.fill();
+     if(hov){ctx.strokeStyle='#ffffff';ctx.lineWidth=4.5;}
+     ctx.stroke();
      // icon medallion
      ctx.fillStyle='rgba(255,255,255,.07)';ctx.strokeStyle='rgba(125,249,255,.45)';ctx.lineWidth=2;
      ctx.beginPath();ctx.arc(x+115,y+62,46,0,TAU);ctx.fill();ctx.stroke();
@@ -1330,6 +1346,8 @@ function draw(){
    ctx.fillText('Score '+Math.floor(score).toLocaleString()+'   ·   Kills '+runKills+'   ·   Time '+Math.floor(runTime/60)+':'+String(Math.floor(runTime%60)).padStart(2,'0')+'   ·   Shards ◆ '+shards,W/2,305);
    ctx.fillStyle='rgba(210,235,255,.8)';ctx.font='17px system-ui';
    ctx.fillText('Best score '+bestScore.toLocaleString()+'  ·  Best kills '+bestKills,W/2,338);
+   ctx.font='15px system-ui';ctx.fillStyle='rgba(180,220,255,.75)';
+   ctx.fillText('Best chain x'+bestChain+'  ·  Evolutions '+evoCount+'  ·  Press R for instant restart',W/2,366);
    ctx.fillStyle='#ffd166';ctx.font='bold 22px system-ui';ctx.fillText('TAP, CLICK, OR PRESS ENTER / A TO RUN IT AGAIN',W/2,380);
  }
  if(hurtFlash>0){hurtFlash=Math.max(0,hurtFlash-0.016);
@@ -1338,7 +1356,8 @@ function draw(){
    ctx.fillStyle=hg;ctx.fillRect(0,0,W,H);}
  if(player&&(state==='playing'||state==='boss')&&player.hp<=player.maxHp*0.3){
    ctx.fillStyle='rgba(255,56,96,'+(0.55+Math.sin(performance.now()*0.012)*0.35)+')';
-   ctx.font='900 20px system-ui';ctx.textAlign='center';ctx.fillText('⚠ HULL CRITICAL',W/2,64);}
+   ctx.font='900 20px system-ui';ctx.textAlign='center';ctx.fillText('⚠ HULL CRITICAL',W/2,64);
+   ctx.fillStyle='rgba(20,20,34,'+(0.22+Math.sin(performance.now()*0.006)*0.1)+')';ctx.fillRect(0,0,W,H);}
  if(state==='playing'&&runTime<26){
    const hints=['WASD / left stick — move    Mouse / right stick — aim & fire','SHIFT / SPACE / A — dash through danger','Collect ◆ shards. Every 25 kills you pick a power.','Chain kills for multiplier — getting hit resets it.'];
    const hi=Math.min(3,Math.floor(runTime/6.5));
@@ -1356,6 +1375,8 @@ function draw(){
    ctx.fillText(ZONES[sector-1].jp+' — DEMO ZONE',W/2,H/2+44);
    ctx.globalAlpha=1;}
  if(warningT>0){
+   const lb=Math.min(64,(2.6-warningT)*160,warningT*160);
+   ctx.fillStyle='#000';ctx.fillRect(0,0,W,lb);ctx.fillRect(0,H-lb,W,lb);
    const blink=Math.floor(performance.now()/220)%2;
    ctx.fillStyle=blink?'rgba(120,0,20,.72)':'rgba(40,0,10,.72)';ctx.fillRect(0,H/2-92,W,184);
    ctx.strokeStyle='#ff3860';ctx.lineWidth=4;ctx.strokeRect(8,H/2-92,W-16,184);
@@ -1393,7 +1414,7 @@ function pollController(){
  prevButtons=gp.buttons.map(b=>b.pressed);
 }
 let frameError=null;
-function frame(ts){
+function frame(ts){cv.style.cursor=(state==='playing'||state==='boss')?'none':'default';
  requestAnimationFrame(frame); // queue first: one bad frame can never kill the loop
  const rawDt=(ts-last)/1000||0.016;const dt=Math.min(0.025,rawDt);last=ts;
   // adaptive quality: if frames run long, shed particles/enemies before it stutters
@@ -1423,6 +1444,8 @@ addEventListener('keydown',e=>{
    localStorage.setItem('starfallVol',AC._master.gain.value);
    localStorage.setItem('starfallSfxVol',AC._sfx.gain.value);}
  if(k==='r'&&paused){paused=false;reset();}
+ if(k==='r'&&(state==='dead'||state==='win'))reset();
+ if(k==='g'){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();}
  if((k==='shift'||k===' ')&&player&&player.dashCd<=0&&(state==='playing'||state==='boss')){
    player.dashTime=0.16;sfxDash();player.dashCd=player.dashCdMax;burst(player.x,player.y,'#7df9ff',10,150);}
  if(k==='m')setMusic(!musicOn);
