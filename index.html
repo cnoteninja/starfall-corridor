@@ -36,7 +36,7 @@ const ZONES=[
  {name:'DEAD STAR',jp:'死 星',goal:460,boss:'VOID REAPER',tint:'rgba(70,40,140,.20)',accent:'#c792ff'},
  {name:'GATEKEEPER DOOR',jp:'門 番 の 扉',goal:500,boss:'THE GATEKEEPER',tint:'rgba(160,20,40,.18)',accent:'#ff3860'}];
 let sector=1, sectorKills=0, sectorGoal=320, nextUpgradeAt=25, zoneTime=0, score=0, shards=0, multiplier=1, multTimer=0, spawnTimer=0, boss=null, choices=[];
-let runKills=0, runTime=0, hurtFlash=0;
+let runKills=0, runTime=0, hurtFlash=0, shakeOn=localStorage.getItem('starfallShake')!=='0', hintStep=0, hintT=0;
 let bestScore=+(localStorage.getItem('starfallBest')||0), bestKills=+(localStorage.getItem('starfallBestKills')||0);
 let upgrades={}, autofire=false, floaters=[], effects=[], hitstop=0, banner=null, warningT=0, sectorCardT=0;
 const UPGRADES=[
@@ -278,8 +278,8 @@ function burst(x,y,color,n=14,speed=190){if(particles.length>700)particles.splic
 }
 function damagePlayer(amount){
  if(player.invuln>0||player.dashTime>0)return;
- if(player.shield>0){player.shield--;player.invuln=1.2;burst(player.x,player.y,'#7df9ff',40,340);ebullets=ebullets.filter(b=>Math.hypot(b.x-player.x,b.y-player.y)>190);effects.push({type:'ring',x:player.x,y:player.y,r:20,grow:620,life:0.35,max:0.35,color:'#7df9ff'});shake=Math.max(shake,6);sfxShield();floaters.push({x:player.x,y:player.y-34,text:'AEGIS!',color:'#7df9ff',life:0.9,big:true});return;}
- sfxPlayerHit();player.hp-=amount;player.invuln=0.8;multiplier=1;multTimer=0;shake=Math.max(shake,8);
+ if(player.shield>0){player.shield--;player.invuln=1.2;burst(player.x,player.y,'#7df9ff',40,340);ebullets=ebullets.filter(b=>Math.hypot(b.x-player.x,b.y-player.y)>190);effects.push({type:'ring',x:player.x,y:player.y,r:20,grow:620,life:0.35,max:0.35,color:'#7df9ff'});shake=Math.max(shake,shakeOn?(6):0);sfxShield();floaters.push({x:player.x,y:player.y-34,text:'AEGIS!',color:'#7df9ff',life:0.9,big:true});return;}
+ sfxPlayerHit();player.hp-=amount;player.invuln=0.8;multiplier=1;multTimer=0;shake=Math.max(shake,shakeOn?(8):0);
  burst(player.x,player.y,'#ff3860',20,240);
  if(player.hp<=0){state='dead';burst(player.x,player.y,'#ffffff',70,340);}
 }
@@ -295,7 +295,7 @@ function killEnemy(e){runKills++;
   effects.push({type:'ring',x:e.x,y:e.y,r:big?26:16,grow:big?720:520,life:0.34,max:0.34,color:'#ffd166'});
   effects.push({type:'ring',x:e.x,y:e.y,r:8,grow:big?480:340,life:0.42,max:0.42,color:'#ff7847'});
   for(let k=0;k<(big?10:5);k++)effects.push({type:'debris',x:e.x,y:e.y,vx:(Math.random()-0.5)*520,vy:(Math.random()-0.5)*520,rot:Math.random()*TAU,vr:(Math.random()-0.5)*16,life:0.55+Math.random()*0.3,max:0.85,color:e.color});
-  shake=Math.max(shake,big?10:4.2);
+  shake=Math.max(shake,shakeOn?(big?10:4.2):0);
   hitstop=Math.max(hitstop,big?0.075:0.028);
  score+=Math.round(e.score*multiplier); shards+=e.type==='bulwark'?8:1;
  multiplier=Math.min(9,multiplier+0.25);multTimer=3;
@@ -335,7 +335,7 @@ function offerUpgrades(){
 function chooseUpgrade(i){
  const u=choices[i];if(!u)return;
  u.apply();upgrades[u.id]=(upgrades[u.id]||0)+1;choices=[];
- banner={text:u.name.toUpperCase(),t:1.6};burst(player.x,player.y,'#ffd166',46,320);burst(player.x,player.y,'#7df9ff',30,220);shake=Math.max(shake,5);
+ banner={text:u.name.toUpperCase(),t:1.6};burst(player.x,player.y,'#ffd166',46,320);burst(player.x,player.y,'#7df9ff',30,220);shake=Math.max(shake,shakeOn?(5):0);
  if(AC&&musicOn){[523.25,659.25,783.99,1046.5].forEach((f,i)=>{tone(f,AC.currentTime+i*0.08,0.42,'sawtooth',0.05);tone(f*1.5,AC.currentTime+i*0.08,0.42,'triangle',0.04);});}
  state='playing';
 }
@@ -348,7 +348,7 @@ function fire(){
  }
  sfxShoot();effects.push({type:'flash',x:player.x+Math.cos(player.angle)*38,y:player.y+Math.sin(player.angle)*38,r:20+player.projectiles*3,grow:0,life:0.07,max:0.07,color:'#aef7ff'});
  burst(player.x+Math.cos(player.angle)*24,player.y+Math.sin(player.angle)*24,'#aef7ff',3,120);
- shake=Math.max(shake,Math.min(2.2,0.7*player.projectiles));
+ shake=Math.max(shake,shakeOn?(Math.min(2.2,0.7*player.projectiles)):0);
 }
 function update(dt){
  for(const s of stars){s.y+=s.v*dt;if(s.y>H){s.y=-2;s.x=Math.random()*W;}}
@@ -419,7 +419,7 @@ function update(dt){
      burst(b.x,b.y,crit?'#ffd166':'#7df9ff',crit?16:6,crit?260:170);
      floaters.push({x:e.x,y:e.y-e.r-6,text:(crit?'CRIT ':'')+Math.round(dmg*10),color:crit?'#ffd166':'#dff6ff',life:0.65,big:crit});
      sfxHit(crit);if(crit){hitstop=Math.max(hitstop,0.035);effects.push({type:'starburst',x:b.x,y:b.y,r:8,grow:260,life:0.22,max:0.22,color:'#ffd166'});}
-     if(player.explosive>0){const R=86+player.explosive*30;burst(b.x,b.y,'#ff7847',44,420);burst(b.x,b.y,'#ffd166',22,300);shake=Math.max(shake,6);effects.push({type:'ring',x:b.x,y:b.y,r:14,grow:R/0.2,life:0.34,max:0.34,color:'#ffd166'});effects.push({type:'ring',x:b.x,y:b.y,r:10,grow:R/0.28,life:0.28,max:0.28,color:'#ff7847'});effects.push({type:'flash',x:b.x,y:b.y,r:R*0.55,grow:0,life:0.12,max:0.12,color:'#ffb347'});
+     if(player.explosive>0){const R=86+player.explosive*30;burst(b.x,b.y,'#ff7847',44,420);burst(b.x,b.y,'#ffd166',22,300);shake=Math.max(shake,shakeOn?(6):0);effects.push({type:'ring',x:b.x,y:b.y,r:14,grow:R/0.2,life:0.34,max:0.34,color:'#ffd166'});effects.push({type:'ring',x:b.x,y:b.y,r:10,grow:R/0.28,life:0.28,max:0.28,color:'#ff7847'});effects.push({type:'flash',x:b.x,y:b.y,r:R*0.55,grow:0,life:0.12,max:0.12,color:'#ffb347'});
        for(let k=enemies.length-1;k>=0;k--){const o=enemies[k];if(o&&o!==e&&Math.hypot(o.x-b.x,o.y-b.y)<R){o.hp-=dmg*0.85;o.flash=0.09;if(o.hp<=0){killEnemy(o);enemies.splice(k,1);}}}}
      if(player.chain>0||player.stormNova>0){let tgt=null,bd=190;for(const o of enemies){if(o!==e){const dd=Math.hypot(o.x-e.x,o.y-e.y);if(dd<bd){bd=dd;tgt=o;}}}
        if(tgt){tgt.hp-=dmg*0.8;tgt.flash=0.09;effects.push({type:'bolt',x:e.x,y:e.y,x2:tgt.x,y2:tgt.y,life:0.3,max:0.3,color:'#c792ff'});effects.push({type:'ring',x:tgt.x,y:tgt.y,r:6,grow:190,life:0.25,max:0.25,color:'#c792ff'});
@@ -461,7 +461,7 @@ function update(dt){
    if(player.seekerTimer<=0){player.seekerTimer=1.6;
      burst(player.x,player.y-14,'#ffb347',18,220);effects.push({type:'flash',x:player.x,y:player.y-14,r:44,grow:0,life:0.16,max:0.16,color:'#ffb347'});for(let k=0;k<player.seekers;k++)bullets.push({x:player.x,y:player.y-10,vx:(k-(player.seekers-1)/2)*120,vy:-420,r:6,dmg:player.damage*1.6,bounces:0,pierce:0,life:2.2,hitSet:new Set(),homing:true});}}
  if(player.gravity>0&&(state==='playing'||state==='boss')){player.gravityTimer-=dt;
-   if(player.gravityTimer<=0){player.gravityTimer=3.2;effects.push({type:'vortex',x:player.x,y:player.y-170,r:215,grow:-200,life:1.25,max:1.25,color:'#c792ff'});effects.push({type:'ring',x:player.x,y:player.y-170,r:240,grow:-230,life:1.1,max:1.1,color:'#7c3aed'});shake=Math.max(shake,5);
+   if(player.gravityTimer<=0){player.gravityTimer=3.2;effects.push({type:'vortex',x:player.x,y:player.y-170,r:215,grow:-200,life:1.25,max:1.25,color:'#c792ff'});effects.push({type:'ring',x:player.x,y:player.y-170,r:240,grow:-230,life:1.1,max:1.1,color:'#7c3aed'});shake=Math.max(shake,shakeOn?(5):0);
      effects.push({type:'ring',x:player.x,y:player.y,r:20,grow:900,life:0.5,max:0.5,color:'#b388ff'});
      for(const e of enemies){const d=Math.hypot(player.x-e.x,player.y-e.y)||1;
        if(d<340){e.x+=(player.x-e.x)/d*46*player.gravity;e.y+=(player.y-e.y)/d*46*player.gravity;e.hp-=player.damage*0.8*player.gravity;e.flash=0.1;}}for(let k=enemies.length-1;k>=0;k--){if(enemies[k]&&enemies[k].hp<=0){killEnemy(enemies[k]);enemies.splice(k,1);}}}}
@@ -1339,6 +1339,13 @@ function draw(){
  if(player&&(state==='playing'||state==='boss')&&player.hp<=player.maxHp*0.3){
    ctx.fillStyle='rgba(255,56,96,'+(0.55+Math.sin(performance.now()*0.012)*0.35)+')';
    ctx.font='900 20px system-ui';ctx.textAlign='center';ctx.fillText('⚠ HULL CRITICAL',W/2,64);}
+ if(state==='playing'&&runTime<26){
+   const hints=['WASD / left stick — move    Mouse / right stick — aim & fire','SHIFT / SPACE / A — dash through danger','Collect ◆ shards. Every 25 kills you pick a power.','Chain kills for multiplier — getting hit resets it.'];
+   const hi=Math.min(3,Math.floor(runTime/6.5));
+   ctx.globalAlpha=Math.min(1,(26-runTime)/2);
+   ctx.fillStyle='rgba(5,0,20,.55)';ctx.fillRect(W/2-330,H-58,660,34);
+   ctx.fillStyle='#dff6ff';ctx.font='bold 16px system-ui';ctx.textAlign='center';
+   ctx.fillText(hints[hi],W/2,H-36);ctx.globalAlpha=1;}
  ctx.drawImage(vigCache,0,0);
  if(sectorCardT>0&&state==='playing'){
    const a2=Math.min(1,sectorCardT);ctx.globalAlpha=a2;
@@ -1355,7 +1362,16 @@ function draw(){
    ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='900 76px system-ui';
    ctx.shadowColor='#ff3860';ctx.shadowBlur=0;ctx.fillText('警 告',W/2,H/2+8);ctx.shadowBlur=0;
    ctx.fillStyle='#ffd166';ctx.font='italic 900 30px system-ui';ctx.fillText('WARNING — GATEKEEPER APPROACHING',W/2,H/2+58);}
- if(paused&&state==='playing'){ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='bold 42px system-ui';ctx.fillText('PAUSED',W/2,H/2);}
+ if(paused&&(state==='playing'||state==='boss')){
+   ctx.fillStyle='rgba(2,0,14,.72)';ctx.fillRect(0,0,W,H);ctx.textAlign='center';
+   ctx.fillStyle='#ffd166';ctx.font='italic 900 46px system-ui';ctx.fillText('PAUSED',W/2,H/2-92);
+   ctx.fillStyle='#dff6ff';ctx.font='20px system-ui';
+   ctx.fillText('P / Start — resume',W/2,H/2-38);
+   ctx.fillText('R — restart run',W/2,H/2-6);
+   ctx.fillText('M — music '+(musicOn?'on':'off')+'      V — sfx '+(sfxOn?'on':'off')+'      F — autofire',W/2,H/2+26);
+   ctx.fillText('X — screen shake '+(shakeOn?'on':'off'),W/2,H/2+58);
+   ctx.fillStyle='rgba(210,235,255,.7)';ctx.font='15px system-ui';
+   ctx.fillText('Score '+Math.floor(score).toLocaleString()+'  ·  Kills '+runKills+'  ·  '+ZONES[sector-1].name+' '+sectorKills+'/'+sectorGoal,W/2,H/2+100);}
  ctx.restore();
 }
 function wrap(text,x,y,maxW,lh){
@@ -1394,6 +1410,8 @@ addEventListener('keydown',e=>{
  const k=e.key.toLowerCase();keys[k]=true;
  if([' ','arrowup','arrowdown'].includes(k))e.preventDefault();
  if(k==='p'&&(state==='playing'||state==='boss'))paused=!paused;
+ if(k==='x'){shakeOn=!shakeOn;localStorage.setItem('starfallShake',shakeOn?'1':'0');}
+ if(k==='r'&&paused){paused=false;reset();}
  if((k==='shift'||k===' ')&&player&&player.dashCd<=0&&(state==='playing'||state==='boss')){
    player.dashTime=0.16;sfxDash();player.dashCd=player.dashCdMax;burst(player.x,player.y,'#7df9ff',10,150);}
  if(k==='m')setMusic(!musicOn);
