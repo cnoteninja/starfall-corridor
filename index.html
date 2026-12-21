@@ -36,7 +36,7 @@ const ZONES=[
  {name:'DEAD STAR',jp:'死 星',goal:460,boss:'VOID REAPER',tint:'rgba(70,40,140,.20)',accent:'#c792ff'},
  {name:'GATEKEEPER DOOR',jp:'門 番 の 扉',goal:500,boss:'THE GATEKEEPER',tint:'rgba(160,20,40,.18)',accent:'#ff3860'}];
 let sector=1, sectorKills=0, sectorGoal=320, nextUpgradeAt=25, zoneTime=0, score=0, shards=0, multiplier=1, multTimer=0, spawnTimer=0, boss=null, choices=[];
-let runKills=0, runTime=0, hurtFlash=0, shakeOn=localStorage.getItem('starfallShake')!=='0', hintStep=0, hintT=0;
+let runKills=0, runTime=0, hurtFlash=0, quality=1, fpsAcc=0, fpsN=0, fpsT=0, shakeOn=localStorage.getItem('starfallShake')!=='0', hintStep=0, hintT=0;
 let bestScore=+(localStorage.getItem('starfallBest')||0), bestKills=+(localStorage.getItem('starfallBestKills')||0);
 let upgrades={}, autofire=false, floaters=[], effects=[], hitstop=0, banner=null, warningT=0, sectorCardT=0;
 const UPGRADES=[
@@ -77,8 +77,8 @@ const BASS=[36.71,29.14,24.50,27.50]; // D1 Bb0 G0 A0 (x2 in scheduler)
 function initAudio(){
  if(AC)return;
  AC=new (window.AudioContext||window.webkitAudioContext)();
- const master=AC.createGain();master.gain.value=0.5;master.connect(AC.destination);AC._master=master;
- const sfx=AC.createGain();sfx.gain.value=0.85;sfx.connect(AC.destination);AC._sfx=sfx;
+ const master=AC.createGain();master.gain.value=+(localStorage.getItem('starfallVol')||0.5);master.connect(AC.destination);AC._master=master;
+ const sfx=AC.createGain();sfx.gain.value=+(localStorage.getItem('starfallSfxVol')||0.85);sfx.connect(AC.destination);AC._sfx=sfx;
  const delay=AC.createDelay(1);delay.delayTime.value=60/BPM*0.75;
  const fb=AC.createGain();fb.gain.value=0.32;const wet=AC.createGain();wet.gain.value=0.18;
  delay.connect(fb);fb.connect(delay);delay.connect(wet);wet.connect(master);AC._delay=delay;
@@ -355,7 +355,7 @@ function update(dt){
  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=0.96;p.vy*=0.96;p.life-=dt;if(p.life<=0)particles.splice(i,1);}
  if(floaters.length>60)floaters.splice(0,floaters.length-60);
  if(effects.length>160)effects.splice(0,effects.length-160);
- if(particles.length>300)particles.splice(0,particles.length-300);
+ const pCap=Math.floor(300*quality);if(particles.length>pCap)particles.splice(0,particles.length-pCap);
  if(bullets.length>260)bullets.splice(0,bullets.length-260);
  if(ebullets.length>320)ebullets.splice(0,ebullets.length-320);
  for(let i=floaters.length-1;i>=0;i--){const f=floaters[i];f.y-=46*dt;f.life-=dt;if(f.life<=0)floaters.splice(i,1);}
@@ -392,7 +392,7 @@ function update(dt){
  if(multTimer>0){multTimer-=dt;if(multTimer<=0)multiplier=1;}
  if(state==='playing'||state==='boss'){runTime+=dt;} if(state==='playing'){zoneTime+=dt;if(zoneTime>=300)spawnBoss();}
  // spawning
- if(state==='playing'){spawnTimer-=dt;if(spawnTimer<=0){if(enemies.length<48){spawnEnemy();spawnEnemy();if(Math.random()<0.45+sector*0.08)spawnEnemy();if(sector>=3&&Math.random()<0.4)spawnEnemy();}spawnTimer=Math.max(0.16,0.52-sector*0.06);}}
+ if(state==='playing'){spawnTimer-=dt;if(spawnTimer<=0){if(enemies.length<Math.floor(48*quality)+12){spawnEnemy();spawnEnemy();if(Math.random()<0.45+sector*0.08)spawnEnemy();if(sector>=3&&Math.random()<0.4)spawnEnemy();}spawnTimer=Math.max(0.16,0.52-sector*0.06);}}
  // bullets
  for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];if(!b)continue;
   if(b.homing){let best=null,bd=1e9;for(const e of enemies){const d=Math.hypot(e.x-b.x,e.y-b.y);if(d<bd){bd=d;best=e;}}
@@ -1369,7 +1369,7 @@ function draw(){
    ctx.fillText('P / Start — resume',W/2,H/2-38);
    ctx.fillText('R — restart run',W/2,H/2-6);
    ctx.fillText('M — music '+(musicOn?'on':'off')+'      V — sfx '+(sfxOn?'on':'off')+'      F — autofire',W/2,H/2+26);
-   ctx.fillText('X — screen shake '+(shakeOn?'on':'off'),W/2,H/2+58);
+   ctx.fillText('X — screen shake '+(shakeOn?'on':'off')+'      , / . — volume',W/2,H/2+58);
    ctx.fillStyle='rgba(210,235,255,.7)';ctx.font='15px system-ui';
    ctx.fillText('Score '+Math.floor(score).toLocaleString()+'  ·  Kills '+runKills+'  ·  '+ZONES[sector-1].name+' '+sectorKills+'/'+sectorGoal,W/2,H/2+100);}
  ctx.restore();
@@ -1395,7 +1395,13 @@ function pollController(){
 let frameError=null;
 function frame(ts){
  requestAnimationFrame(frame); // queue first: one bad frame can never kill the loop
- const dt=Math.min(0.025,(ts-last)/1000||0.016);last=ts;
+ const rawDt=(ts-last)/1000||0.016;const dt=Math.min(0.025,rawDt);last=ts;
+  // adaptive quality: if frames run long, shed particles/enemies before it stutters
+  if(rawDt<0.25){fpsAcc+=rawDt;fpsN++;fpsT+=rawDt;
+    if(fpsT>2.5){const avg=fpsAcc/Math.max(1,fpsN);
+      if(avg>0.024&&quality>0.4)quality=Math.max(0.4,quality-0.3);
+      else if(avg<0.0175&&quality<1)quality=Math.min(1,quality+0.15);
+      fpsAcc=0;fpsN=0;fpsT=0;}}
  try{
   pollController();
   if(hitstop>0){hitstop-=dt;draw();return;}
@@ -1411,6 +1417,11 @@ addEventListener('keydown',e=>{
  if([' ','arrowup','arrowdown'].includes(k))e.preventDefault();
  if(k==='p'&&(state==='playing'||state==='boss'))paused=!paused;
  if(k==='x'){shakeOn=!shakeOn;localStorage.setItem('starfallShake',shakeOn?'1':'0');}
+ if((k===','||k==='.')&&AC){const d=k==='.'?0.1:-0.1;
+   AC._master.gain.value=Math.max(0,Math.min(1,AC._master.gain.value+d));
+   AC._sfx.gain.value=Math.max(0,Math.min(1.2,AC._sfx.gain.value+d));
+   localStorage.setItem('starfallVol',AC._master.gain.value);
+   localStorage.setItem('starfallSfxVol',AC._sfx.gain.value);}
  if(k==='r'&&paused){paused=false;reset();}
  if((k==='shift'||k===' ')&&player&&player.dashCd<=0&&(state==='playing'||state==='boss')){
    player.dashTime=0.16;sfxDash();player.dashCd=player.dashCdMax;burst(player.x,player.y,'#7df9ff',10,150);}
